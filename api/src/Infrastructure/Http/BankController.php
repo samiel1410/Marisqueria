@@ -16,22 +16,23 @@ class BankController {
     }
 
     public function store(): void {
-        AuthMiddleware::handle();
+        AuthMiddleware::checkRole(['admin']);
         
         // Try JSON first, fallback to $_POST (FormData)
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         if (empty($data)) {
             $data = $_POST;
         }
 
         if (empty($data['bank_name']) || empty($data['account_number'])) {
             http_response_code(400);
-            echo json_encode(['error' => 'Bank name and account number required', 'received' => $data]);
+            echo json_encode(['error' => 'Bank name and account number required']);
             return;
         }
 
         $db = Database::getConnection();
         if (!empty($data['id'])) {
+            $id = (int)$data['id'];
             $stmt = $db->prepare("UPDATE bank_accounts SET bank_name = ?, account_number = ?, account_type = ?, owner_name = ?, owner_id = ? WHERE id = ?");
             $stmt->execute([
                 $data['bank_name'],
@@ -39,9 +40,8 @@ class BankController {
                 $data['account_type'] ?? '',
                 $data['owner_name'] ?? '',
                 $data['owner_id'] ?? '',
-                $data['id']
+                $id
             ]);
-            $id = $data['id'];
         } else {
             $stmt = $db->prepare("INSERT INTO bank_accounts (bank_name, account_number, account_type, owner_name, owner_id) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([
@@ -51,7 +51,7 @@ class BankController {
                 $data['owner_name'] ?? '',
                 $data['owner_id'] ?? ''
             ]);
-            $id = $db->lastInsertId();
+            $id = (int)$db->lastInsertId();
         }
 
         // Handle QR Upload if present in the same request
@@ -66,8 +66,8 @@ class BankController {
     }
 
     public function delete(): void {
-        AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::checkRole(['admin']);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         if (empty($data['id'])) {
             http_response_code(400);
             echo json_encode(['error' => 'ID required']);
@@ -79,14 +79,14 @@ class BankController {
     }
 
     public function uploadQr(): void {
-        AuthMiddleware::handle();
+        AuthMiddleware::checkRole(['admin']);
         if (!isset($_FILES['qr']) || !isset($_POST['id'])) {
             http_response_code(400);
             echo json_encode(['error' => 'QR image and account ID required']);
             return;
         }
 
-        $id = $_POST['id'];
+        $id = (int)$_POST['id'];
         $path = $this->uploadQrFile($_FILES['qr'], $id);
 
         if ($path) {
@@ -102,8 +102,20 @@ class BankController {
     private function uploadQrFile(array $file, $id): ?string {
         $uploadDir = __DIR__ . "/../../../public/uploads/qrs/";
         $isVercel = strpos(__DIR__, '/var/task') !== false;
-        
-        $type = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $id = (int)$id;
+
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+        $type = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
+        if (!in_array($type, $allowedExtensions, true)) {
+            return null;
+        }
+        if (function_exists('mime_content_type')) {
+            $detectedMime = @mime_content_type($file['tmp_name']);
+            if (!$detectedMime || !in_array($detectedMime, $allowedMimes, true)) {
+                return null;
+            }
+        }
         $src = null;
 
         // Try to create image resource
@@ -154,7 +166,7 @@ class BankController {
                 }
 
                 $extension = ($mimeType == 'image/webp') ? '.webp' : '.jpg';
-                $fileName = "qr_bank_" . $id . "_" . time() . $extension;
+                $fileName = "qr_bank_" . $id . "_" . bin2hex(random_bytes(6)) . $extension;
                 if (file_put_contents($uploadDir . $fileName, $data)) {
                     return "/uploads/qrs/" . $fileName;
                 }
@@ -165,17 +177,24 @@ class BankController {
         if ($isVercel) {
             $imageData = @file_get_contents($file['tmp_name']);
             if ($imageData) {
-                $mimeType = mime_content_type($file['tmp_name']) ?: 'image/' . $type;
-                return 'data:' . $mimeType . ';base64,' . base64_encode($imageData);
+                $mimeType = @mime_content_type($file['tmp_name']) ?: 'image/' . $type;
+                if (in_array($mimeType, $allowedMimes, true)) {
+                    return 'data:' . $mimeType . ';base64,' . base64_encode($imageData);
+                }
             }
         }
 
         // Final fallback: try move_uploaded_file if not on Vercel
-        if (!$isVercel && is_writable($uploadDir)) {
-            $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $fileName = "qr_bank_" . $id . "_" . time() . "." . $ext;
-            if (move_uploaded_file($file['tmp_name'], $uploadDir . $fileName)) {
-                return "/uploads/qrs/" . $fileName;
+        if (!$isVercel) {
+            if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0755, true)) {
+                return null;
+            }
+            if (is_writable($uploadDir)) {
+                $ext = ($type === 'jpeg') ? 'jpg' : $type;
+                $fileName = "qr_bank_" . $id . "_" . bin2hex(random_bytes(6)) . "." . $ext;
+                if (move_uploaded_file($file['tmp_name'], $uploadDir . $fileName)) {
+                    return "/uploads/qrs/" . $fileName;
+                }
             }
         }
 

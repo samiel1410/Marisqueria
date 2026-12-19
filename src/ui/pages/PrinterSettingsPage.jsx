@@ -80,8 +80,8 @@ const PrinterSettingsPage = () => {
     }
     try {
       const isIp = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(printerNameOrIp);
-      const config = isIp 
-        ? window.qz.configs.create({ host: printerNameOrIp, port: 9100 }) 
+      const config = isIp
+        ? window.qz.configs.create({ host: printerNameOrIp, port: 9100 })
         : window.qz.configs.create(printerNameOrIp);
 
       const printData = [{
@@ -90,7 +90,8 @@ const PrinterSettingsPage = () => {
         flavor: 'plain',
         data: `
           <div style="font-family: 'Courier New', Courier, monospace; width: 48mm; margin: 0; text-align: center; border: 1px dashed #ccc; padding: 5px 1mm 5px 3mm; box-sizing: border-box;">
-            <h3 style="margin: 0; font-size: 16px;">KRUSTACIO KASCARUDO</h3>
+            <h3 style="margin: 0; font-size: 16px;">LA PLAYITA 593</h3>
+            <p style="margin: 2px 0; font-size: 11px; font-weight: bold;">MARISQUERÍA</p>
             <p style="margin: 5px 0; font-size: 12px; font-weight: bold;">PRUEBA DE CONEXIÓN</p>
             <div style="border-top: 1px dashed #000; margin: 10px 0;"></div>
             <p style="font-size: 11px; margin-bottom: 5px;">Impresora: ${printerNameOrIp}</p>
@@ -122,37 +123,37 @@ const PrinterSettingsPage = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <PageHeader 
-        title="Configuración de Impresora" 
+      <PageHeader
+        title="Configuración de Impresora"
         subtitle="Elige el método de conexión para tus tickets de venta."
         icon={Settings2}
       />
 
       {/* Mode Selection */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <button 
+        <button
           onClick={() => handleModeChange('qz')}
           className={`relative p-8 rounded-[2rem] border-2 transition-all flex items-center gap-6 ${
-            mode === 'qz' 
-              ? 'border-sky-500 bg-sky-50/30 shadow-xl shadow-sky-100' 
+            mode === 'qz'
+              ? 'border-brand-500 bg-brand-50/30 shadow-xl shadow-brand-100'
               : 'border-slate-100 bg-white hover:border-slate-200 text-slate-400'
           }`}
         >
-          <div className={`p-5 rounded-2xl ${mode === 'qz' ? 'bg-sky-500 text-white' : 'bg-slate-100'}`}>
+          <div className={`p-5 rounded-2xl ${mode === 'qz' ? 'bg-brand-500 text-white' : 'bg-slate-100'}`}>
             <Usb size={32} />
           </div>
           <div className="text-left">
             <h3 className={`text-xl font-bold ${mode === 'qz' ? 'text-slate-800' : 'text-slate-500'}`}>QZ Tray</h3>
             <p className="text-sm font-medium text-slate-400">USB / Instalada</p>
           </div>
-          {mode === 'qz' && <CheckCircle2 className="absolute top-6 right-6 text-sky-500" size={24} />}
+          {mode === 'qz' && <CheckCircle2 className="absolute top-6 right-6 text-brand-500" size={24} />}
         </button>
 
-        <button 
+        <button
           onClick={() => handleModeChange('lan')}
           className={`relative p-8 rounded-[2rem] border-2 transition-all flex items-center gap-6 ${
-            mode === 'lan' 
-              ? 'border-emerald-500 bg-emerald-50/30 shadow-xl shadow-emerald-100' 
+            mode === 'lan'
+              ? 'border-emerald-500 bg-emerald-50/30 shadow-xl shadow-emerald-100'
               : 'border-slate-100 bg-white hover:border-slate-200 text-slate-400'
           }`}
         >
@@ -166,11 +167,11 @@ const PrinterSettingsPage = () => {
           {mode === 'lan' && <CheckCircle2 className="absolute top-6 right-6 text-emerald-500" size={24} />}
         </button>
 
-        <button 
+        <button
           onClick={() => handleModeChange('bluetooth')}
           className={`relative p-8 rounded-[2rem] border-2 transition-all flex items-center gap-6 ${
-            mode === 'bluetooth' 
-              ? 'border-indigo-500 bg-indigo-50/30 shadow-xl shadow-indigo-100' 
+            mode === 'bluetooth'
+              ? 'border-indigo-500 bg-indigo-50/30 shadow-xl shadow-indigo-100'
               : 'border-slate-100 bg-white hover:border-slate-200 text-slate-400'
           }`}
         >
@@ -204,17 +205,17 @@ const PrinterSettingsPage = () => {
                   <div className={`w-3 h-3 rounded-full ${qzStatus === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
                 </div>
                 <Button variant="outline" className="w-full" onClick={checkQzStatus}>Reintentar Conexión</Button>
-                
+
                 <div className="mt-8 p-4 bg-amber-50 rounded-2xl border border-amber-100">
                   <p className="text-xs font-bold text-amber-800 uppercase tracking-widest mb-2">Importante</p>
                   <p className="text-xs text-amber-700 leading-relaxed mb-4">
                     Tanto para USB como para Red LAN, debes tener <b>QZ Tray</b> ejecutándose en tu computadora.
                   </p>
-                  <a 
-                    href="/api/qz/download" 
-                    target="_blank" 
+                  <a
+                    href="/api/qz/download"
+                    target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3 bg-sky-500 hover:bg-sky-600 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-sky-100 no-underline"
+                    className="flex items-center justify-center gap-2 w-full py-3 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-brand-100 no-underline"
                   >
                     <CheckCircle2 size={16} />
                     Descargar Certificado QZ
@@ -233,7 +234,7 @@ const PrinterSettingsPage = () => {
                     <h4 className="text-xl font-bold text-slate-800">Configurar IP de Red</h4>
                     <p className="text-sm text-slate-500">Imprime directamente a la IP de la impresora sin necesidad de instalar drivers en Windows.</p>
                     <div className="flex gap-4">
-                      <input 
+                      <input
                         type="text"
                         placeholder="Ej: 192.168.1.100"
                         value={printerIp}
@@ -253,13 +254,13 @@ const PrinterSettingsPage = () => {
                             key={index}
                             onClick={() => handleSelectPrinter(printer)}
                             className={`flex items-center gap-4 p-5 rounded-3xl border-2 transition-all text-left cursor-pointer ${
-                              selectedPrinter === printer ? 'border-sky-500 bg-sky-50/50' : 'border-slate-50 hover:bg-slate-50'
+                              selectedPrinter === printer ? 'border-brand-500 bg-brand-50/50' : 'border-slate-50 hover:bg-slate-50'
                             }`}
                           >
-                            <Printer className={selectedPrinter === printer ? 'text-sky-500' : 'text-slate-300'} />
-                            <span className={`flex-1 font-bold truncate ${selectedPrinter === printer ? 'text-sky-900' : 'text-slate-600'}`}>{printer}</span>
+                            <Printer className={selectedPrinter === printer ? 'text-brand-500' : 'text-slate-300'} />
+                            <span className={`flex-1 font-bold truncate ${selectedPrinter === printer ? 'text-brand-900' : 'text-slate-600'}`}>{printer}</span>
                             {selectedPrinter === printer && (
-                              <Button size="sm" className="h-8 px-3 bg-sky-500 text-[10px]" onClick={(e) => { e.stopPropagation(); handleTestPrint(printer); }}>PRUEBA</Button>
+                              <Button size="sm" className="h-8 px-3 bg-brand-500 text-[10px]" onClick={(e) => { e.stopPropagation(); handleTestPrint(printer); }}>PRUEBA</Button>
                             )}
                           </div>
                         ))}
@@ -283,8 +284,8 @@ const PrinterSettingsPage = () => {
               <p className="text-slate-500 mb-8 max-w-md mx-auto">
                 Utiliza la tecnología Bluetooth de tu navegador para conectar directamente con impresoras térmicas portátiles.
               </p>
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="bg-indigo-600 hover:bg-indigo-700 px-12 rounded-2xl h-14 text-lg"
                 onClick={scanBluetooth}
               >

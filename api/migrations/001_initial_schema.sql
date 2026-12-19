@@ -1,15 +1,10 @@
-CREATE DATABASE IF NOT EXISTS marisqueria;
-USE marisqueria;
-
--- Users table
+-- Users table (branch_id is added later by migration 003)
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role ENUM('admin','empleado','cajero','mesero','cocina') NOT NULL DEFAULT 'empleado',
-    branch_id INT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE SET NULL
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Categories table
@@ -64,7 +59,6 @@ CREATE TABLE IF NOT EXISTS order_items (
     FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
--- Insert a default admin user (password: admin123)
--- In a real scenario, use password_hash() to generate this.
--- $2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi is 'password' in Bcrypt
+-- Insert a default admin user (password: password)
+-- Change this password immediately after the first login.
 INSERT IGNORE INTO users (username, password, role) VALUES ('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');

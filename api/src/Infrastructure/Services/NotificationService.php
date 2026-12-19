@@ -51,8 +51,9 @@ class NotificationService {
             $tokenData = $credentials->fetchAuthToken(HttpHandlerFactory::build());
             $accessToken = $tokenData['access_token'];
 
-            $project_id = "marisqueria-98af1";
-            $url = "https://fcm.googleapis.com/v1/projects/$project_id/messages:send";
+            $projectId = $jsonContent['project_id']
+                ?? (getenv('FIREBASE_PROJECT_ID') ?: ($_ENV['FIREBASE_PROJECT_ID'] ?? 'marisqueria-98af1'));
+            $url = "https://fcm.googleapis.com/v1/projects/" . rawurlencode($projectId) . "/messages:send";
 
             $originHost = $_SERVER['HTTP_HOST'] ?? 'unknown';
             $data['origin_host'] = $originHost;
@@ -86,8 +87,6 @@ class NotificationService {
                REMOVED: Direct token notification loop. 
                This was causing double notifications because tokens were already subscribed to the topic.
             */
-
-            return $httpCode === 200;
 
             return $httpCode === 200;
         } catch (\Exception $e) {

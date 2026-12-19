@@ -139,7 +139,7 @@ const BankAccountsPage = () => {
         </h2>
         <button 
           onClick={() => handleOpenModal()}
-          className="bg-sky-500 hover:bg-sky-600 text-white px-5 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 shadow-lg shadow-sky-100"
+          className="bg-brand-500 hover:bg-brand-600 text-white px-5 py-2.5 rounded-xl font-semibold transition-all flex items-center gap-2 shadow-lg shadow-brand-100"
         >
           <Plus size={20} /> Nueva Cuenta
         </button>
@@ -153,9 +153,9 @@ const BankAccountsPage = () => {
             <div key={bank.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group hover:shadow-md transition-all duration-300">
               <div className="p-5">
                 <div className="flex justify-between items-start mb-4">
-                  <div className="bg-sky-50 p-3 rounded-xl text-sky-600"><Building size={24} /></div>
+                  <div className="bg-brand-50 p-3 rounded-xl text-brand-600"><Building size={24} /></div>
                   <div className="flex gap-2">
-                    <button onClick={() => handleOpenModal(bank)} className="p-2 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-colors"><Plus size={18} /></button>
+                    <button onClick={() => handleOpenModal(bank)} className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"><Plus size={18} /></button>
                     <button onClick={() => handleDelete(bank.id)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"><Trash2 size={18} /></button>
                   </div>
                 </div>
@@ -175,7 +175,7 @@ const BankAccountsPage = () => {
                     </label>
                   </div>
                 ) : (
-                  <label className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-sky-300 hover:bg-sky-50 transition-all">
+                  <label className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-brand-300 hover:bg-brand-50 transition-all">
                     <Camera className="text-slate-300" /><span className="text-xs font-medium text-slate-400">Subir QR</span>
                     <input type="file" className="hidden" onChange={(e) => handleQrUpload(bank.id, e.target.files[0])} />
                   </label>
@@ -228,7 +228,7 @@ const BankAccountsPage = () => {
                   <div className="space-y-1 text-center">
                     <Camera className="mx-auto h-12 w-12 text-slate-300" />
                     <div className="flex text-sm text-slate-600">
-                      <label className="relative cursor-pointer bg-white rounded-md font-bold text-sky-500 hover:text-sky-600 focus-within:outline-none">
+                      <label className="relative cursor-pointer bg-white rounded-md font-bold text-brand-500 hover:text-brand-600 focus-within:outline-none">
                         <span>Subir un archivo</span>
                         <input 
                           type="file" 
@@ -246,7 +246,7 @@ const BankAccountsPage = () => {
 
               <div className="pt-4 flex gap-3">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200">Cancelar</button>
-                <button type="submit" className="flex-1 bg-sky-500 text-white px-4 py-2.5 rounded-xl font-bold disabled:opacity-50">
+                <button type="submit" className="flex-1 bg-brand-500 text-white px-4 py-2.5 rounded-xl font-bold disabled:opacity-50">
                   {loading ? 'Guardando...' : 'Guardar'}
                 </button>
               </div>

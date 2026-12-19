@@ -29,8 +29,15 @@ class Database {
                 // Sincronizar zona horaria con la del usuario (Ecuador UTC-5)
                 self::$instance->exec("SET time_zone = '-05:00'");
             } catch (PDOException $e) {
-                $debugInfo = "Host: $host, DB: $db, User: $user. DSN: $dsn";
-                throw new PDOException($debugInfo . " | Error: " . $e->getMessage(), (int)$e->getCode());
+                error_log(sprintf(
+                    'Database connection failed (host=%s, port=%s, db=%s, user=%s): %s',
+                    $host,
+                    $port,
+                    $db,
+                    $user,
+                    $e->getMessage()
+                ));
+                throw new PDOException('Database connection failed', (int)$e->getCode());
             }
         }
 

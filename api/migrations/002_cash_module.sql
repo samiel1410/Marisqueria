@@ -1,5 +1,3 @@
-USE marisqueria;
-
 CREATE TABLE IF NOT EXISTS cash_sessions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,

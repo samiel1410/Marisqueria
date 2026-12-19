@@ -198,7 +198,7 @@ export default function OpenCashForm({ onOpened, onBack }) {
                   onClick={() => submit(false)}
                   disabled={total <= 0 || saving}
                   loading={saving}
-                  className="w-full h-16 bg-gradient-to-r from-brand to-sky-600 text-white hover:to-sky-500 hover:scale-[1.02] rounded-2xl font-black text-lg shadow-[0_20px_40px_-10px_rgba(14,165,233,0.3)] transition-all active:scale-95 border border-white/10"
+                  className="w-full h-16 bg-gradient-to-r from-brand to-brand-600 text-white hover:to-brand-500 hover:scale-[1.02] rounded-2xl font-black text-lg shadow-[0_20px_40px_-10px_rgba(14,165,233,0.3)] transition-all active:scale-95 border border-white/10"
                 >
                   Abrir Caja
                 </Button>

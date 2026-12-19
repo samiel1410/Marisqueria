@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UtensilsCrossed, Waves, Shell, Fish } from 'lucide-react';
+import { Waves, Shell, Fish } from 'lucide-react';
 import api from '../../infrastructure/api';
 import { isSessionValid } from '../../infrastructure/api';
 
@@ -64,60 +64,49 @@ const LoginPage = () => {
         {/* Waves SVG Pattern */}
         <div className="absolute bottom-0 left-0 right-0 h-48 opacity-20">
           <svg viewBox="0 0 1440 320" className="w-full h-full" preserveAspectRatio="none">
-            <path fill="#0ea5e9" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+            <path fill="#0ca1db" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
           </svg>
         </div>
 
         {/* Content */}
-        <div className="relative z-10 flex flex-col justify-center px-16 xl:px-24">
-          <div className="mb-8">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="p-4 bg-brand/20 rounded-2xl">
-                <UtensilsCrossed className="w-12 h-12 text-brand" />
-              </div>
-              <span className="text-2xl font-display font-bold text-white">Krustacio Kascarudo POS</span>
+        <div className="relative z-10 flex flex-col justify-center px-12 xl:px-20 py-10">
+          <div className="mb-6">
+            <div className="inline-flex items-center justify-center bg-white rounded-3xl px-5 py-3 mb-6 shadow-2xl shadow-primary-950/30 max-w-xs">
+              <img
+                src="/logo-la-playita.png"
+                alt="La Playita 593 Marisquería"
+                className="w-full h-auto max-h-28 object-contain"
+              />
             </div>
+
+            <p className="text-lg xl:text-xl font-display font-semibold text-brand-200 mb-2">
+              Sistema POS de La Playita 593 Marisquería
+            </p>
             
-            <h1 className="text-5xl xl:text-6xl font-display font-bold text-white leading-tight mb-6">
+            <h1 className="text-4xl xl:text-5xl font-display font-bold text-white leading-tight mb-4">
               Gestiona tu<br />
-              <span className="text-brand">negocio</span> con<br />
+              <span className="text-brand-300">negocio</span> con<br />
               estilo
             </h1>
             
-            <p className="text-xl text-primary-300 max-w-md leading-relaxed">
+            <p className="text-lg text-primary-200 max-w-md leading-relaxed">
               Sistema completo para gestionar pedidos, inventario y ventas de tu restaurante de mariscos.
             </p>
           </div>
 
           {/* Feature Pills */}
-          <div className="flex flex-wrap gap-3 mt-8">
+          <div className="flex flex-wrap gap-3 mt-2">
             <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
-              <Fish className="w-4 h-4 text-brand" />
+              <Fish className="w-4 h-4 text-brand-300" />
               <span>Gestión de Pedidos</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
-              <Shell className="w-4 h-4 text-brand" />
+              <Shell className="w-4 h-4 text-brand-300" />
               <span>Control de Inventario</span>
             </div>
             <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
-              <Waves className="w-4 h-4 text-brand" />
+              <Waves className="w-4 h-4 text-brand-300" />
               <span>Reportes en Tiempo Real</span>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="flex gap-12 mt-16">
-            <div>
-              <p className="text-3xl font-display font-bold text-white">500+</p>
-              <p className="text-sm text-primary-400">Restaurantes</p>
-            </div>
-            <div>
-              <p className="text-3xl font-display font-bold text-white">99.9%</p>
-              <p className="text-sm text-primary-400">Uptime</p>
-            </div>
-            <div>
-              <p className="text-3xl font-display font-bold text-white">24/7</p>
-              <p className="text-sm text-primary-400">Soporte</p>
             </div>
           </div>
         </div>
@@ -127,11 +116,12 @@ const LoginPage = () => {
       <div className="flex-1 flex items-center justify-center bg-primary-50 p-8 lg:p-12">
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
-          <div className="lg:hidden flex items-center gap-3 mb-8 justify-center">
-            <div className="p-3 bg-brand/10 rounded-xl">
-              <UtensilsCrossed className="w-8 h-8 text-brand" />
-            </div>
-            <span className="text-2xl font-display font-bold text-primary-900">Krustacio Kascarudo</span>
+          <div className="lg:hidden mb-8 flex justify-center">
+            <img
+              src="/logo-la-playita.png"
+              alt="La Playita 593 Marisquería"
+              className="h-24 w-auto object-contain"
+            />
           </div>
 
           <div className="bg-white rounded-3xl shadow-soft p-8 lg:p-10">
@@ -206,7 +196,7 @@ const LoginPage = () => {
           </div>
 
           <p className="mt-8 text-sm text-center text-primary-400">
-            © 2026 Krustacio Kascarudo POS System. Todos los derechos reservados.
+            © 2026 La Playita 593 Marisquería · Sistema POS. Todos los derechos reservados.
           </p>
         </div>
       </div>

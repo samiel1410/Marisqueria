@@ -7,9 +7,8 @@ import OrdersPage from './ui/pages/OrdersPage';
 import CashierPage from './ui/pages/CashierPage';
 import POSPage from './ui/pages/POSPage';
 import Layout from './ui/components/Layout';
-import api, { isSessionValid, clearSession } from './infrastructure/api';
-import { requestForToken, messaging } from './infrastructure/firebase';
-import { onMessage } from 'firebase/messaging';
+import { isSessionValid, clearSession } from './infrastructure/api';
+import { requestForToken, onForegroundMessage } from './infrastructure/firebase';
 import { handleRemotePrint, initQZSecurity } from './infrastructure/PrinterService';
 import './index.css';
 
@@ -71,6 +70,7 @@ function App() {
     // Check permission and request token on mount if already granted
     const initNotifications = async () => {
       try {
+        if (typeof Notification === 'undefined') return;
         let permission = Notification.permission;
         if (permission === 'granted') {
           requestForToken();
@@ -88,8 +88,11 @@ function App() {
     // Channel for cross-tab communication
     const channel = new BroadcastChannel('fcm_updates');
 
+    let unsubscribe = () => {};
+    let cancelled = false;
+
     // Listen for foreground messages
-    const unsubscribe = onMessage(messaging, (payload) => {
+    const handleForegroundMessage = (payload) => {
       const { type, order_id, origin_host } = payload.data || {};
 
       console.log('%c🚀 NOTIFICACIÓN RECIBIDA DEL SERVIDOR', 'background: #22c55e; color: white; font-weight: bold; font-size: 14px; padding: 4px; border-radius: 4px;');
@@ -148,7 +151,7 @@ function App() {
       }
 
       // Show browser notification if there is a notification block
-      if (Notification.permission === 'granted') {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         if (payload?.notification) {
           new Notification(payload.notification.title, {
             body: payload.notification.body,
@@ -165,13 +168,18 @@ function App() {
             title = "Imprimiendo Ticket";
             body = "Ticket de venta enviado a la impresora.";
           }
-          new Notification(title, { body, icon: '/firebase-logo.png' });
+          new Notification(title, { body, icon: '/favicon.png' });
         }
       }
 
       // Dispatch custom event for components to listen in THIS tab
       console.log('Dispatching fcm-message event to current window...');
       window.dispatchEvent(new CustomEvent('fcm-message', { detail: payload }));
+    };
+
+    onForegroundMessage(handleForegroundMessage).then((cleanup) => {
+      if (cancelled) cleanup();
+      else unsubscribe = cleanup;
     });
 
     // Listen for messages from OTHER tabs
@@ -181,6 +189,7 @@ function App() {
     };
 
     return () => {
+      cancelled = true;
       unsubscribe();
       channel.close();
     };

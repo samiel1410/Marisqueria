@@ -15,10 +15,15 @@ class NotificationController {
         $token = $data['token'] ?? null;
         $topic = $data['topic'] ?? 'new_orders';
 
-        if (!$token) {
-            @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: subscribe failed - no token provided\n", FILE_APPEND);
+        if (!$token || !is_string($token) || strlen($token) > 4096) {
+            @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: subscribe failed - invalid token\n", FILE_APPEND);
             http_response_code(400);
             echo json_encode(['error' => 'Token is required']);
+            return;
+        }
+        if (!is_string($topic) || !preg_match('/^[A-Za-z0-9_-]+$/', $topic)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid topic']);
             return;
         }
 

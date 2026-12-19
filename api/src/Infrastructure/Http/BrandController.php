@@ -5,6 +5,7 @@ use App\Infrastructure\Persistence\Database;
 class BrandController extends BaseController {
 
     public function index(): void {
+        AuthMiddleware::handle();
         $db = Database::getConnection();
         $brands = $db->query("SELECT * FROM brands ORDER BY name ASC")->fetchAll(\PDO::FETCH_ASSOC);
         $this->sendJson(['brands' => $brands]);

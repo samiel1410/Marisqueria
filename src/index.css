@@ -77,7 +77,7 @@
   /* Scrollbar styling */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #96c2e6 transparent;
   }
   
   .scrollbar-thin::-webkit-scrollbar {
@@ -90,7 +90,7 @@
   }
   
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
+    background-color: #96c2e6;
     border-radius: 20px;
   }
 }

@@ -1,5 +1,3 @@
-USE marisqueria;
-
 -- Brands table
 CREATE TABLE IF NOT EXISTS brands (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -9,10 +7,10 @@ CREATE TABLE IF NOT EXISTS brands (
 
 -- Extend products table
 ALTER TABLE products
-    ADD COLUMN IF NOT EXISTS brand_id INT NULL,
-    ADD COLUMN IF NOT EXISTS image_path VARCHAR(255) NULL,
-    ADD COLUMN IF NOT EXISTS min_stock INT DEFAULT 5,
-    ADD COLUMN IF NOT EXISTS unit VARCHAR(50) DEFAULT 'unidades';
+    ADD COLUMN brand_id INT NULL,
+    ADD COLUMN image_path VARCHAR(255) NULL,
+    ADD COLUMN min_stock INT DEFAULT 5,
+    ADD COLUMN unit VARCHAR(50) DEFAULT 'unidades';
 
 -- Product-Branch stock (one product can exist in multiple branches with different stock)
 CREATE TABLE IF NOT EXISTS product_branch_stock (

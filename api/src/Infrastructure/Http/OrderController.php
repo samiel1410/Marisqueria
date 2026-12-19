@@ -16,11 +16,35 @@ class OrderController extends BaseController
         $db = null;
         try {
             $user = AuthMiddleware::handle();
-            $data = json_decode(file_get_contents('php://input'), true);
+            $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
-            if (!isset($data['table_id']) || empty($data['items']) || !is_array($data['items'])) {
+            if (!array_key_exists('table_id', $data) || empty($data['items']) || !is_array($data['items'])) {
                 $this->sendError('table_id and items array are required', 400);
                 return;
+            }
+
+            $tableId = $data['table_id'];
+            if ($tableId !== null) {
+                $tableId = filter_var($tableId, FILTER_VALIDATE_INT);
+                if ($tableId === false || $tableId <= 0) {
+                    $this->sendError('table_id inválido', 400);
+                    return;
+                }
+            }
+
+            $items = [];
+            foreach ($data['items'] as $item) {
+                $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
+                $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
+                if ($productId === false || $productId <= 0 || $quantity === false || $quantity < 1) {
+                    $this->sendError('Cada producto requiere product_id válido y quantity mayor a 0', 400);
+                    return;
+                }
+                $items[] = [
+                    'product_id' => $productId,
+                    'quantity' => $quantity,
+                    'notes' => isset($item['notes']) ? trim((string)$item['notes']) : null,
+                ];
             }
 
             $db = Database::getConnection();
@@ -36,68 +60,66 @@ class OrderController extends BaseController
 
             // Check for existing active order and lock the table if applicable
             $existingOrder = null;
-            if ($data['table_id'] !== null) {
+            if ($tableId !== null) {
                 // Bloqueamos la fila de la mesa para que otro proceso no intente crear un pedido para la misma mesa a la vez
                 $stmtLock = $db->prepare("SELECT id FROM restaurant_tables WHERE id = ? FOR UPDATE");
-                $stmtLock->execute([$data['table_id']]);
+                $stmtLock->execute([$tableId]);
+                if (!$stmtLock->fetch()) {
+                    throw new \DomainException('Mesa no encontrada');
+                }
 
                 // Ahora que tenemos el bloqueo, buscamos si alguien creó una orden mientras esperábamos
                 $stmtExist = $db->prepare("SELECT id, total, user_id, daily_number FROM orders WHERE table_id = ? AND status NOT IN ('cobrado', 'cancelado') ORDER BY created_at DESC LIMIT 1 FOR UPDATE");
-                $stmtExist->execute([$data['table_id']]);
+                $stmtExist->execute([$tableId]);
                 $existingOrder = $stmtExist->fetch(PDO::FETCH_ASSOC);
             }
 
+            $isTakeawayOrder = ($tableId === null);
+            $productStmt = $db->prepare("SELECT price, is_takeaway, takeaway_surcharge FROM products WHERE id = ?");
+            $itemPrices = [];
             $newItemsTotal = 0;
-            foreach ($data['items'] as $item) {
-                $stmt = $db->prepare("SELECT price, is_takeaway, takeaway_surcharge FROM products WHERE id = ?");
-                $stmt->execute([$item['product_id']]);
-                $product = $stmt->fetch(PDO::FETCH_ASSOC);
-                if ($product) {
-                    $itemPrice = (float) $product['price'];
-                    $isTakeawayOrder = ($data['table_id'] === null);
-                    if ($isTakeawayOrder && ($product['is_takeaway'] == 1)) {
-                        $itemPrice += (float) ($product['takeaway_surcharge'] ?? 0);
-                    }
-                    $newItemsTotal += $itemPrice * $item['quantity'];
-                } else {
-                    throw new Exception("Product ID {$item['product_id']} not found");
+            foreach ($items as $item) {
+                $productStmt->execute([$item['product_id']]);
+                $product = $productStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$product) {
+                    throw new \DomainException('Producto no encontrado');
                 }
+                $itemPrice = (float) $product['price'];
+                if ($isTakeawayOrder && ($product['is_takeaway'] == 1)) {
+                    $itemPrice += (float) ($product['takeaway_surcharge'] ?? 0);
+                }
+                $itemPrices[$item['product_id']] = $itemPrice;
+                $newItemsTotal += $itemPrice * $item['quantity'];
             }
 
             if ($existingOrder) {
-                $orderId = $existingOrder['id'];
-                $newTotal = $existingOrder['total'] + $newItemsTotal;
+                $orderId = (int)$existingOrder['id'];
+                $newTotal = (float)$existingOrder['total'] + $newItemsTotal;
                 $db->prepare("UPDATE orders SET total = ?, updated_by = ? WHERE id = ?")->execute([$newTotal, $user->id, $orderId]);
+                $dailyNumber = $existingOrder['daily_number'] ?? $orderId;
             } else {
                 $stmtNum = $db->prepare("SELECT COALESCE(MAX(daily_number), 0) FROM orders WHERE DATE(created_at) = CURRENT_DATE");
                 $stmtNum->execute();
                 $nextDailyNum = (int) $stmtNum->fetchColumn() + 1;
 
                 $stmt = $db->prepare("INSERT INTO orders (table_id, user_id, total, status, daily_number) VALUES (?, ?, ?, 'pendiente', ?)");
-                $stmt->execute([$data['table_id'], $user->id, $newItemsTotal, $nextDailyNum]);
-                $orderId = $db->lastInsertId();
+                $stmt->execute([$tableId, $user->id, $newItemsTotal, $nextDailyNum]);
+                $orderId = (int)$db->lastInsertId();
+                $dailyNumber = $nextDailyNum;
             }
 
             $stmtItem = $db->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, notes) VALUES (?, ?, ?, ?, ?)");
-            foreach ($data['items'] as $item) {
-                $stmtPrice = $db->prepare("SELECT price, is_takeaway, takeaway_surcharge FROM products WHERE id = ?");
-                $stmtPrice->execute([$item['product_id']]);
-                $product = $stmtPrice->fetch(PDO::FETCH_ASSOC);
-
-                $price = (float) $product['price'];
-                $isTakeawayOrder = ($data['table_id'] === null);
-                if ($isTakeawayOrder && ($product['is_takeaway'] == 1)) {
-                    $price += (float) ($product['takeaway_surcharge'] ?? 0);
-                }
-                $stmtItem->execute([$orderId, $item['product_id'], $item['quantity'], $price, $item['notes'] ?? null]);
+            $stockStmt = $db->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND manages_inventory = 1");
+            foreach ($items as $item) {
+                $price = $itemPrices[$item['product_id']];
+                $stmtItem->execute([$orderId, $item['product_id'], $item['quantity'], $price, $item['notes']]);
 
                 // Descuento de stock automático (se permite stock negativo según requerimiento)
-                $db->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND manages_inventory = 1")
-                    ->execute([$item['quantity'], $item['product_id']]);
+                $stockStmt->execute([$item['quantity'], $item['product_id']]);
             }
 
-            if ($data['table_id'] !== null) {
-                $db->prepare("UPDATE restaurant_tables SET status = 'ocupada' WHERE id = ?")->execute([$data['table_id']]);
+            if ($tableId !== null) {
+                $db->prepare("UPDATE restaurant_tables SET status = 'ocupada' WHERE id = ?")->execute([$tableId]);
             }
 
             $db->commit();
@@ -107,11 +129,18 @@ class OrderController extends BaseController
                 'type' => 'print_kitchen_request'
             ]);
 
-            $this->sendJson(['order_id' => $orderId], 201);
-        } catch (Exception $e) {
-            if ($db && $db->inTransaction())
+            $this->sendJson(['order_id' => $orderId, 'daily_number' => (int)$dailyNumber], 201);
+        } catch (\DomainException $e) {
+            if ($db && $db->inTransaction()) {
                 $db->rollBack();
-            $this->sendError('Failed to process order: ' . $e->getMessage(), 500);
+            }
+            $this->sendError($e->getMessage(), 400);
+        } catch (\Throwable $e) {
+            if ($db && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Order create error: ' . $e->getMessage());
+            $this->sendError('No se pudo procesar el pedido', 500);
         }
     }
 
@@ -126,10 +155,10 @@ class OrderController extends BaseController
         $sql = "
             SELECT o.*, t.number as table_number, u.username as waiter_name, up.username as updated_by_name,
                    (SELECT COALESCE(SUM(amount), 0) FROM order_payments WHERE order_id = o.id) as total_paid,
-                   (SELECT cr.name 
-                    FROM cash_sessions cs 
-                    JOIN cash_registers cr ON cs.register_id = cr.id 
-                    WHERE o.created_at >= cs.opened_at 
+                   (SELECT cr.name
+                    FROM cash_sessions cs
+                    JOIN cash_registers cr ON cs.register_id = cr.id
+                    WHERE o.created_at >= cs.opened_at
                       AND (cs.closed_at IS NULL OR o.created_at <= cs.closed_at)
                     LIMIT 1) as register_name
             FROM orders o
@@ -181,17 +210,17 @@ class OrderController extends BaseController
         $db = Database::getConnection();
         $stmt = $db->query("
             SELECT o.*, t.number as table_number, u.username as waiter_name, up.username as updated_by_name,
-                   (SELECT cr.name 
-                    FROM cash_sessions cs 
-                    JOIN cash_registers cr ON cs.register_id = cr.id 
-                    WHERE o.created_at >= cs.opened_at 
+                   (SELECT cr.name
+                    FROM cash_sessions cs
+                    JOIN cash_registers cr ON cs.register_id = cr.id
+                    WHERE o.created_at >= cs.opened_at
                       AND (cs.closed_at IS NULL OR o.created_at <= cs.closed_at)
                     LIMIT 1) as register_name
             FROM orders o
             LEFT JOIN restaurant_tables t ON o.table_id = t.id
             LEFT JOIN users u ON o.user_id = u.id
             LEFT JOIN users up ON o.updated_by = up.id
-            WHERE o.status NOT IN ('cobrado', 'cancelado') 
+            WHERE o.status NOT IN ('cobrado', 'cancelado')
 
             ORDER BY o.created_at DESC
         ");
@@ -240,8 +269,9 @@ class OrderController extends BaseController
             }
 
             $this->sendJson($orders);
-        } catch (Exception $e) {
-            $this->sendError('Error fetching kitchen orders: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Kitchen orders error: ' . $e->getMessage());
+            $this->sendError('Error al cargar las órdenes de cocina', 500);
         }
     }
 
@@ -260,9 +290,9 @@ class OrderController extends BaseController
 
         // Find active order for this table
         $stmt = $db->prepare("
-            SELECT id, daily_number, total, status, created_at 
-            FROM orders 
-            WHERE table_id = ? AND status != 'cobrado' 
+            SELECT id, daily_number, total, status, created_at
+            FROM orders
+            WHERE table_id = ? AND status NOT IN ('cobrado', 'cancelado')
             ORDER BY created_at DESC LIMIT 1
         ");
         $stmt->execute([$tableId]);
@@ -298,8 +328,8 @@ class OrderController extends BaseController
 
         $db = Database::getConnection();
         $stmt = $db->prepare("
-            SELECT o.*, 
-                   t.number as table_number, 
+            SELECT o.*,
+                   t.number as table_number,
                    u.username as waiter_name,
                    c.name as customer_name,
                    c.identification as customer_id_number,
@@ -324,7 +354,7 @@ class OrderController extends BaseController
 
         // Obtener historial de pagos
         $stmtPayments = $db->prepare("
-            SELECT p.*, b.bank_name, b.account_number 
+            SELECT p.*, b.bank_name, b.account_number
             FROM order_payments p
             LEFT JOIN bank_accounts b ON p.bank_account_id = b.id
             WHERE p.order_id = ?
@@ -346,7 +376,7 @@ class OrderController extends BaseController
 
         $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';
         if (strpos($contentType, 'application/json') !== false) {
-            $data = json_decode(file_get_contents('php://input'), true);
+            $data = json_decode(file_get_contents('php://input'), true) ?? [];
         } else {
             $data = $_POST;
         }
@@ -355,6 +385,13 @@ class OrderController extends BaseController
             @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: updateStatus() failed - missing order_id or status\n", FILE_APPEND);
             http_response_code(400);
             echo json_encode(['error' => 'order_id and status are required']);
+            return;
+        }
+
+        $allowedStatuses = ['pendiente', 'en cocina', 'entregado', 'cobrado', 'cancelado'];
+        if (!in_array($data['status'], $allowedStatuses, true)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Estado de orden inválido']);
             return;
         }
 
@@ -378,7 +415,7 @@ class OrderController extends BaseController
                     if (function_exists('mime_content_type')) {
                         $mimeType = @mime_content_type($_FILES['receipt']['tmp_name']) ?: 'image/jpeg';
                     }
-                    
+
                     if ($this->compressImage($_FILES['receipt']['tmp_name'], $tempFile, 60)) {
                         $receiptData = @file_get_contents($tempFile);
                         if ($receiptData) {
@@ -400,13 +437,17 @@ class OrderController extends BaseController
             $orderDataFull = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$orderDataFull)
-                throw new Exception("Order #{$data['order_id']} not found");
+                throw new \DomainException("Orden no encontrada");
 
             $currentStatus = $orderDataFull['status'];
 
+            if ($currentStatus === 'cancelado' && $data['status'] !== 'cancelado') {
+                throw new \DomainException("La orden está cancelada y no puede modificarse");
+            }
+
             // Si la orden ya está cobrada y se intenta cobrar de nuevo, detenemos el proceso
             if ($currentStatus === 'cobrado' && $data['status'] === 'cobrado') {
-                throw new Exception("Esta orden ya ha sido cobrada por otra persona.");
+                throw new \DomainException("Esta orden ya ha sido cobrada por otra persona.");
             }
 
             file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Order #{$data['order_id']} moving from $currentStatus to {$data['status']}\n", FILE_APPEND);
@@ -434,15 +475,25 @@ class OrderController extends BaseController
                 }
             }
 
-            // If 'cancelado', revert stock
-            if ($data['status'] === 'cancelado' && in_array($currentStatus, ['pendiente', 'en cocina', 'entregado'])) {
+            // If 'cancelado', revert stock and payments
+            if ($data['status'] === 'cancelado' && $currentStatus !== 'cancelado') {
                 $stmtItems = $db->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?");
                 $stmtItems->execute([$data['order_id']]);
                 $items = $stmtItems->fetchAll();
+                $restoreStock = $db->prepare("UPDATE products SET stock = stock + ? WHERE id = ? AND manages_inventory = 1");
                 foreach ($items as $item) {
-                    $db->prepare("UPDATE products SET stock = stock + ? WHERE id = ? AND manages_inventory = 1")
-                        ->execute([$item['quantity'], $item['product_id']]);
+                    $restoreStock->execute([$item['quantity'], $item['product_id']]);
                 }
+                $db->prepare("DELETE FROM order_payments WHERE order_id = ?")->execute([$data['order_id']]);
+                $db->prepare("UPDATE orders SET payment_method = NULL, bank_account_id = NULL, cash_amount = NULL, transfer_amount = NULL WHERE id = ?")
+                    ->execute([$data['order_id']]);
+            }
+
+            // "Anular cobro": devolver la orden a un estado no pagado y limpiar sus pagos
+            if ($currentStatus === 'cobrado' && in_array($data['status'], ['pendiente', 'en cocina', 'entregado'], true)) {
+                $db->prepare("DELETE FROM order_payments WHERE order_id = ?")->execute([$data['order_id']]);
+                $db->prepare("UPDATE orders SET payment_method = NULL, bank_account_id = NULL, cash_amount = NULL, transfer_amount = NULL WHERE id = ?")
+                    ->execute([$data['order_id']]);
             }
 
             // Update status and payments
@@ -451,16 +502,31 @@ class OrderController extends BaseController
                 // Validación de Seguridad: Verificar que la caja siga abierta ANTES de procesar el pago
                 $stmtSession = $db->query("SELECT id FROM cash_sessions WHERE status = 'open' LIMIT 1 FOR UPDATE");
                 if (!$stmtSession->fetch()) {
-                    throw new Exception("No hay una sesión de caja abierta. Por favor, abra una caja para poder cobrar.");
+                    throw new \DomainException("No hay una sesión de caja abierta. Por favor, abra una caja para poder cobrar.");
                 }
 
                 $paymentMethod = $data['payment_method'] ?? 'efectivo';
+                if (!in_array($paymentMethod, ['efectivo', 'transferencia', 'mixto'], true)) {
+                    throw new \DomainException("Método de pago inválido");
+                }
                 $bankId = (!empty($data['bank_account_id']) && $data['bank_account_id'] !== 'null') ? $data['bank_account_id'] : null;
                 $cashAmount = (float) ($data['cash_amount'] ?? 0);
                 $transferAmount = (float) ($data['transfer_amount'] ?? 0);
+                if ($cashAmount < 0 || $transferAmount < 0) {
+                    throw new \DomainException("Monto de pago inválido");
+                }
 
                 $customerId = (!empty($data['customer_id']) && $data['customer_id'] !== 'null') ? $data['customer_id'] : null;
                 $amountPaidThisTime = (float) ($data['amount'] ?? 0);
+                if ($amountPaidThisTime < 0) {
+                    throw new \DomainException("Monto de pago inválido");
+                }
+                if ($paymentMethod === 'mixto' && ($cashAmount + $transferAmount) <= 0) {
+                    throw new \DomainException("Monto de pago inválido");
+                }
+                if ($paymentMethod !== 'mixto' && $amountPaidThisTime <= 0 && $paymentMethod === 'transferencia') {
+                    throw new \DomainException("Monto de pago inválido");
+                }
 
                 file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Processing payment for #{$data['order_id']} ($paymentMethod)\n", FILE_APPEND);
 
@@ -533,13 +599,19 @@ class OrderController extends BaseController
             file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: updateStatus() success for #{$data['order_id']}\n", FILE_APPEND);
             echo json_encode(['message' => 'Order status updated successfully']);
 
-        } catch (Throwable $e) {
+        } catch (\DomainException $e) {
+            if (isset($db) && $db->inTransaction())
+                $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
             if (isset($db) && $db->inTransaction())
                 $db->rollBack();
             if (isset($logFile))
                 @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: updateStatus() ERROR: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n", FILE_APPEND);
+            error_log('Order status update error: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['error' => 'Update failed', 'details' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
+            echo json_encode(['error' => 'No se pudo actualizar la orden']);
         }
     }
 
@@ -586,7 +658,7 @@ class OrderController extends BaseController
 
         // Get payments
         $stmtPayments = $db->prepare("
-            SELECT op.id, op.amount, op.payment_method, op.receipt_image, op.created_at, b.bank_name, b.account_number 
+            SELECT op.id, op.amount, op.payment_method, op.receipt_image, op.created_at, b.bank_name, b.account_number
             FROM order_payments op
             LEFT JOIN bank_accounts b ON op.bank_account_id = b.id
             WHERE op.order_id = ?
@@ -596,6 +668,13 @@ class OrderController extends BaseController
 
         if ((isset($_GET['download']) && $_GET['download'] == 1) || (isset($_GET['view']) && $_GET['view'] == 1)) {
             $paymentMethodLabel = ucfirst($order['payment_method'] ?? 'Pendiente');
+            $orderNumber = $this->escapeHtml($order['daily_number'] ?? $order['id']);
+            $createdAt = $this->escapeHtml($order['created_at']);
+            $tableNumber = $this->escapeHtml($order['table_number'] ?? '');
+            $waiterName = $this->escapeHtml($order['waiter_name'] ?? '');
+            $customerName = $this->escapeHtml($order['customer_name'] ?? 'CONSUMIDOR FINAL');
+            $customerId = $this->escapeHtml($order['customer_id_number'] ?? '9999999999');
+            $paymentLabel = $this->escapeHtml($paymentMethodLabel);
 
             $html = "
             <html>
@@ -603,13 +682,13 @@ class OrderController extends BaseController
                 <style>
                     @page { margin: 0; }
                     * { box-sizing: border-box; }
-                    body { 
-                        font-family: 'Courier New', Courier, monospace; 
-                        font-size: 10px; 
-                        color: #000; 
-                        margin: 0; 
-                        width: 48mm; 
-                        padding: 0 1mm 0 3mm; 
+                    body {
+                        font-family: 'Courier New', Courier, monospace;
+                        font-size: 10px;
+                        color: #000;
+                        margin: 0;
+                        width: 48mm;
+                        padding: 0 1mm 0 3mm;
                     }
                     .header { text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 10px; }
                     .header h2 { margin: 0; font-size: 16px; font-weight: bold; }
@@ -628,15 +707,16 @@ class OrderController extends BaseController
             </head>
             <body>
                 <div class='header'>
-                    <h2>KRUSTACIO KASCARUDO</h2>
-                    <p>Pedido #{$order['daily_number']}</p>
-                    <p>{$order['created_at']}</p>
+                    <h2>LA PLAYITA 593</h2>
+                    <p>MARISQUERÍA</p>
+                    <p>Pedido #{$orderNumber}</p>
+                    <p>{$createdAt}</p>
                 </div>
                 <div class='info'>
-                    <p><strong>Mesa:</strong> {$order['table_number']} &nbsp;|&nbsp; <strong>Mesero:</strong> {$order['waiter_name']}</p>
-                    <p><strong>Cliente:</strong> " . ($order['customer_name'] ?? 'CONSUMIDOR FINAL') . "</p>
-                    <p><strong>Cédula/RUC:</strong> " . ($order['customer_id_number'] ?? '9999999999') . "</p>
-                    <p><strong>Método de Pago:</strong> {$paymentMethodLabel}</p>
+                    <p><strong>Mesa:</strong> {$tableNumber} &nbsp;|&nbsp; <strong>Mesero:</strong> {$waiterName}</p>
+                    <p><strong>Cliente:</strong> {$customerName}</p>
+                    <p><strong>Cédula/RUC:</strong> {$customerId}</p>
+                    <p><strong>Método de Pago:</strong> {$paymentLabel}</p>
                 </div>
                 <table class='table'>
                     <tr>
@@ -647,9 +727,11 @@ class OrderController extends BaseController
 
             foreach ($order['items'] as $item) {
                 $subtotal = number_format($item['quantity'] * $item['price'], 2);
+                $quantity = (int)$item['quantity'];
+                $productName = $this->escapeHtml($item['product_name'] ?? '');
                 $html .= "<tr>
-                            <td>{$item['quantity']}</td>
-                            <td>{$item['product_name']}</td>
+                            <td>{$quantity}</td>
+                            <td>{$productName}</td>
                             <td class='text-right'>\${$subtotal}</td>
                           </tr>";
             }
@@ -669,6 +751,7 @@ class OrderController extends BaseController
                     if ($p['bank_name']) {
                         $method .= " (" . $p['bank_name'] . ")";
                     }
+                    $method = $this->escapeHtml($method);
                     $html .= "<div style='display: flex; justify-content: space-between; font-size: 11px;'>
                                 <span>" . $method . "</span>
                                 <span>$" . number_format($p['amount'], 2) . "</span>
@@ -712,7 +795,7 @@ class OrderController extends BaseController
         @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Order update() called\n", FILE_APPEND);
 
         $user = AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
         $orderId = $data['order_id'] ?? null;
         if (!$orderId) {
@@ -728,34 +811,86 @@ class OrderController extends BaseController
             $db->beginTransaction();
 
             // Get current order
-            $stmt = $db->prepare("SELECT status, table_id FROM orders WHERE id = ?");
+            $stmt = $db->prepare("SELECT status, table_id FROM orders WHERE id = ? FOR UPDATE");
             $stmt->execute([$orderId]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$order)
-                throw new Exception("Order not found");
-            if ($order['status'] === 'cobrado')
-                throw new Exception("Cannot edit a paid order");
+                throw new \DomainException("Orden no encontrada");
+            if (in_array($order['status'], ['cobrado', 'cancelado'], true))
+                throw new \DomainException("No se puede editar una orden cobrada o cancelada");
+
+            $finalTableId = $order['table_id'];
+            if (array_key_exists('table_id', $data)) {
+                $finalTableId = $data['table_id'];
+                if ($finalTableId !== null) {
+                    $finalTableId = filter_var($finalTableId, FILTER_VALIDATE_INT);
+                    if ($finalTableId === false || $finalTableId <= 0) {
+                        throw new \DomainException("Mesa inválida");
+                    }
+                }
+                if ((string)$finalTableId !== (string)$order['table_id']) {
+                    if ($finalTableId !== null) {
+                        $stmtTable = $db->prepare("SELECT id FROM restaurant_tables WHERE id = ? FOR UPDATE");
+                        $stmtTable->execute([$finalTableId]);
+                        if (!$stmtTable->fetch()) {
+                            throw new \DomainException("Mesa no encontrada");
+                        }
+                        $stmtBusy = $db->prepare("SELECT id FROM orders WHERE table_id = ? AND status NOT IN ('cobrado', 'cancelado') AND id <> ? LIMIT 1 FOR UPDATE");
+                        $stmtBusy->execute([$finalTableId, $orderId]);
+                        if ($stmtBusy->fetch()) {
+                            throw new \DomainException("La mesa destino ya tiene un pedido activo");
+                        }
+                    }
+                }
+            }
 
             // Update items if provided
-            if (isset($data['items']) && is_array($data['items'])) {
+            if (isset($data['items'])) {
+                if (!is_array($data['items']) || empty($data['items'])) {
+                    throw new \DomainException("La orden debe tener al menos un producto");
+                }
                 file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Updating items for order $orderId\n", FILE_APPEND);
+
+                $items = [];
+                foreach ($data['items'] as $item) {
+                    $productId = filter_var($item['product_id'] ?? null, FILTER_VALIDATE_INT);
+                    $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
+                    if ($productId === false || $productId <= 0 || $quantity === false || $quantity < 1) {
+                        throw new \DomainException("Cada producto requiere product_id válido y quantity mayor a 0");
+                    }
+                    $items[] = [
+                        'product_id' => $productId,
+                        'quantity' => $quantity,
+                        'notes' => isset($item['notes']) ? trim((string)$item['notes']) : null,
+                    ];
+                }
+
+                $stmtOld = $db->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?");
+                $stmtOld->execute([$orderId]);
+                $oldItems = $stmtOld->fetchAll(PDO::FETCH_ASSOC);
+
+                $restoreStock = $db->prepare("UPDATE products SET stock = stock + ? WHERE id = ? AND manages_inventory = 1");
+                foreach ($oldItems as $oldItem) {
+                    $restoreStock->execute([$oldItem['quantity'], $oldItem['product_id']]);
+                }
+
                 // Delete existing items
                 $db->prepare("DELETE FROM order_items WHERE order_id = ?")->execute([$orderId]);
 
                 $newTotal = 0;
                 $stmtItem = $db->prepare("INSERT INTO order_items (order_id, product_id, quantity, price, notes) VALUES (?, ?, ?, ?, ?)");
+                $stmtPrice = $db->prepare("SELECT price, is_takeaway, takeaway_surcharge FROM products WHERE id = ?");
+                $deductStock = $db->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND manages_inventory = 1");
 
-                foreach ($data['items'] as $item) {
-                    $stmtPrice = $db->prepare("SELECT price, is_takeaway, takeaway_surcharge FROM products WHERE id = ?");
+                foreach ($items as $item) {
                     $stmtPrice->execute([$item['product_id']]);
                     $product = $stmtPrice->fetch(PDO::FETCH_ASSOC);
 
                     if ($product === false)
-                        throw new Exception("Product ID {$item['product_id']} not found");
+                        throw new \DomainException("Producto no encontrado");
 
                     $price = (float) $product['price'];
-                    $finalTableId = array_key_exists('table_id', $data) ? $data['table_id'] : $order['table_id'];
                     $isTakeawayOrder = ($finalTableId === null);
 
                     if ($isTakeawayOrder && ($product['is_takeaway'] == 1)) {
@@ -765,7 +900,8 @@ class OrderController extends BaseController
                     $subtotal = $price * $item['quantity'];
                     $newTotal += $subtotal;
 
-                    $stmtItem->execute([$orderId, $item['product_id'], $item['quantity'], $price, $item['notes'] ?? null]);
+                    $stmtItem->execute([$orderId, $item['product_id'], $item['quantity'], $price, $item['notes']]);
+                    $deductStock->execute([$item['quantity'], $item['product_id']]);
                 }
 
                 // Update order total
@@ -773,20 +909,17 @@ class OrderController extends BaseController
             }
 
             // Update table_id if provided
-            if (array_key_exists('table_id', $data)) {
-                $newTableId = $data['table_id'];
-                if ($newTableId != $order['table_id']) {
-                    file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Changing table for order $orderId from {$order['table_id']} to $newTableId\n", FILE_APPEND);
-                    // Free old table
-                    if ($order['table_id']) {
-                        $db->prepare("UPDATE restaurant_tables SET status = 'disponible' WHERE id = ?")->execute([$order['table_id']]);
-                    }
-                    // Occupy new table
-                    if ($newTableId) {
-                        $db->prepare("UPDATE restaurant_tables SET status = 'ocupada' WHERE id = ?")->execute([$newTableId]);
-                    }
-                    $db->prepare("UPDATE orders SET table_id = ? WHERE id = ?")->execute([$newTableId, $orderId]);
+            if (array_key_exists('table_id', $data) && (string)$finalTableId !== (string)$order['table_id']) {
+                file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: Changing table for order $orderId from {$order['table_id']} to $finalTableId\n", FILE_APPEND);
+                // Free old table
+                if ($order['table_id']) {
+                    $db->prepare("UPDATE restaurant_tables SET status = 'disponible' WHERE id = ?")->execute([$order['table_id']]);
                 }
+                // Occupy new table
+                if ($finalTableId) {
+                    $db->prepare("UPDATE restaurant_tables SET status = 'ocupada' WHERE id = ?")->execute([$finalTableId]);
+                }
+                $db->prepare("UPDATE orders SET table_id = ? WHERE id = ?")->execute([$finalTableId, $orderId]);
             }
 
             $db->commit();
@@ -800,12 +933,18 @@ class OrderController extends BaseController
 
             echo json_encode(['message' => 'Order updated successfully']);
 
-        } catch (Exception $e) {
+        } catch (\DomainException $e) {
+            if ($db->inTransaction())
+                $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
             if ($db->inTransaction())
                 $db->rollBack();
             @file_put_contents($logFile, date('Y-m-d H:i:s') . " BACKEND: update() ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
+            error_log('Order update error: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['error' => 'Update failed', 'details' => $e->getMessage()]);
+            echo json_encode(['error' => 'No se pudo actualizar la orden']);
         }
     }
 
@@ -942,6 +1081,9 @@ class OrderController extends BaseController
         if (isset($_GET['raw_html']) && $_GET['raw_html'] == 1) {
             $isTakeaway = is_null($order['table_number']);
             $location = $isTakeaway ? "PARA LLEVAR" : "MESA {$order['table_number']}";
+            $orderNumber = $this->escapeHtml($order['daily_number'] ?? $order['id']);
+            $createdAt = $this->escapeHtml(explode('.', (string)$order['created_at'])[0]);
+            $orderNotes = $this->escapeHtml($order['notes'] ?? '');
 
             $html = "
             <html>
@@ -949,13 +1091,13 @@ class OrderController extends BaseController
                 <style>
                     @page { margin: 0; }
                     * { box-sizing: border-box; }
-                    body { 
-                        font-family: 'Courier New', Courier, monospace; 
-                        font-size: 12px; 
-                        color: #000; 
-                        margin: 0; 
-                        width: 48mm; 
-                        padding: 0 1mm 0 3mm; 
+                    body {
+                        font-family: 'Courier New', Courier, monospace;
+                        font-size: 12px;
+                        color: #000;
+                        margin: 0;
+                        width: 48mm;
+                        padding: 0 1mm 0 3mm;
                     }
                     .header { text-align: center; margin-bottom: 10px; border-bottom: 2px dashed #000; padding-bottom: 10px; }
                     .header h2 { margin: 0; font-size: 18px; font-weight: bold; }
@@ -975,8 +1117,8 @@ class OrderController extends BaseController
                 <div class='header'>
                     <h2>COMANDA COCINA</h2>
                     <h3>{$location}</h3>
-                    <p>Orden #" . ($order['daily_number'] ?? $order['id']) . "</p>
-                    <p>Fecha: " . explode('.', $order['created_at'])[0] . "</p>
+                    <p>Orden #{$orderNumber}</p>
+                    <p>Fecha: {$createdAt}</p>
                 </div>
                 <div class='info'>
                     <p>DETALLE DEL PEDIDO:</p>
@@ -984,11 +1126,14 @@ class OrderController extends BaseController
                 <table class='table'>";
 
             foreach ($order['items'] as $item) {
+                $quantity = (int)$item['quantity'];
+                $productName = $this->escapeHtml($item['product_name'] ?? '');
                 $html .= "<tr>
-                            <td style='width: 20%;'>{$item['quantity']}x</td>
-                            <td style='width: 80%;'>{$item['product_name']}";
+                            <td style='width: 20%;'>{$quantity}x</td>
+                            <td style='width: 80%;'>{$productName}";
                 if (!empty($item['notes'])) {
-                    $html .= "<br><span style='font-size: 12px; font-weight: normal; font-style: italic;'>OBS: {$item['notes']}</span>";
+                    $notes = $this->escapeHtml($item['notes']);
+                    $html .= "<br><span style='font-size: 12px; font-weight: normal; font-style: italic;'>OBS: {$notes}</span>";
                 }
                 $html .= "  </td>
                           </tr>";
@@ -996,10 +1141,10 @@ class OrderController extends BaseController
 
             $html .= "</table>";
 
-            if (!empty($order['notes'])) {
+            if ($orderNotes !== '') {
                 $html .= "<div class='notes'>
                             <h4>NOTAS GENERALES:</h4>
-                            <p>{$order['notes']}</p>
+                            <p>{$orderNotes}</p>
                           </div>";
             }
 
@@ -1020,7 +1165,7 @@ class OrderController extends BaseController
     public function cancel(): void
     {
         $user = AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
         $orderId = $data['order_id'] ?? null;
         if (!$orderId) {
@@ -1033,17 +1178,17 @@ class OrderController extends BaseController
         try {
             $db->beginTransaction();
 
-            $stmt = $db->prepare("SELECT status, table_id FROM orders WHERE id = ?");
+            $stmt = $db->prepare("SELECT status, table_id FROM orders WHERE id = ? FOR UPDATE");
             $stmt->execute([$orderId]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$order)
-                throw new Exception("Order not found");
+                throw new \DomainException("Orden no encontrada");
             if ($order['status'] === 'cancelado')
-                throw new Exception("Order is already cancelled");
+                throw new \DomainException("La orden ya está cancelada");
 
             // 1. Revert stock if it was discounted
-            if (in_array($order['status'], ['en cocina', 'entregado', 'cobrado', 'parcial'])) {
+            if (in_array($order['status'], ['pendiente', 'en cocina', 'entregado', 'cobrado', 'parcial'], true)) {
                 $stmtItems = $db->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?");
                 $stmtItems->execute([$orderId]);
                 $items = $stmtItems->fetchAll();
@@ -1068,11 +1213,17 @@ class OrderController extends BaseController
 
             $db->commit();
             $this->sendJson(['message' => 'Order cancelled successfully']);
-        } catch (Exception $e) {
+        } catch (\DomainException $e) {
             if ($db->inTransaction())
                 $db->rollBack();
+            http_response_code(400);
+            echo json_encode(['error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            if ($db->inTransaction())
+                $db->rollBack();
+            error_log('Order cancel error: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['error' => 'Cancellation failed', 'details' => $e->getMessage()]);
+            echo json_encode(['error' => 'No se pudo cancelar la orden']);
         }
     }
     public function getTransfers(): void
@@ -1088,14 +1239,14 @@ class OrderController extends BaseController
         $db = Database::getConnection();
 
         $stmt = $db->prepare("
-            SELECT p.*, o.daily_number, o.table_id, t.number as table_number, 
+            SELECT p.*, o.daily_number, o.table_id, t.number as table_number,
                    u.username as cashier_name, b.bank_name
             FROM order_payments p
             JOIN orders o ON p.order_id = o.id
             LEFT JOIN restaurant_tables t ON o.table_id = t.id
             LEFT JOIN users u ON p.user_id = u.id
             LEFT JOIN bank_accounts b ON p.bank_account_id = b.id
-            WHERE p.payment_method = 'transferencia' 
+            WHERE p.payment_method = 'transferencia'
             AND DATE(p.created_at) = ?
             ORDER BY p.created_at DESC
         ");

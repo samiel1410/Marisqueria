@@ -7,39 +7,61 @@ use Firebase\JWT\Key;
 use Exception;
 
 class AuthMiddleware {
-    public static function handle(): ?object {
-        $headers = apache_request_headers();
-        $authHeader = $headers['Authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-        $jwt = null;
+    public static function getSecret(): string {
+        $secret = getenv('JWT_SECRET');
+        if ($secret === false || $secret === '') {
+            $secret = $_ENV['JWT_SECRET'] ?? $_SERVER['JWT_SECRET'] ?? '';
+        }
+        if (!is_string($secret) || $secret === '' || $secret === 'default_secret') {
+            throw new \RuntimeException('JWT_SECRET is not configured');
+        }
+        return $secret;
+    }
 
+    public static function handle(): ?object {
+        $authHeader = $_SERVER['HTTP_AUTHORIZATION']
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+            ?? '';
+
+        if ($authHeader === '' && function_exists('getallheaders')) {
+            $headers = getallheaders();
+            $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+        }
+
+        $jwt = null;
         if ($authHeader && preg_match('/Bearer\s(\S+)/', $authHeader, $matches)) {
             $jwt = $matches[1];
-        } else if (isset($_GET['token'])) {
-            $jwt = $_GET['token'];
         }
 
         if (!$jwt) {
             http_response_code(401);
-            echo json_encode(['error' => 'Token not found']);
+            header('WWW-Authenticate: Bearer');
+            echo json_encode(['error' => 'Authentication required']);
             exit;
         }
-        $secretKey = $_ENV['JWT_SECRET'] ?? 'default_secret';
 
         try {
+            $secretKey = self::getSecret();
             $decoded = JWT::decode($jwt, new Key($secretKey, 'HS256'));
-            // Ensure branch_id is present (may be null)
-            return $decoded->data; // Return user data object
+            if (($decoded->iss ?? null) !== 'marisqueria-pos'
+                || ($decoded->aud ?? null) !== 'marisqueria-users'
+                || !isset($decoded->data) || !is_object($decoded->data)
+                || !isset($decoded->data->id, $decoded->data->role)) {
+                throw new Exception('Invalid token claims');
+            }
+            return $decoded->data;
         } catch (Exception $e) {
             http_response_code(401);
+            header('WWW-Authenticate: Bearer');
             echo json_encode(['error' => 'Invalid or expired token']);
             exit;
         }
     }
     public static function checkRole(array $allowedRoles): object {
         $user = self::handle();
-        if (!in_array($user->role, $allowedRoles)) {
+        if (!in_array($user->role ?? '', $allowedRoles, true)) {
             http_response_code(403);
-            echo json_encode(['error' => 'Permission denied. Required roles: ' . implode(', ', $allowedRoles)]);
+            echo json_encode(['error' => 'Permission denied']);
             exit;
         }
         return $user;

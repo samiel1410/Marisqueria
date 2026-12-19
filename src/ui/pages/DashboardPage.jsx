@@ -85,7 +85,7 @@ const DashboardPage = () => {
     <div className="animate-fade-in max-w-7xl mx-auto">
       <PageHeader
         title="Dashboard"
-        subtitle="Bienvenido, revisa el rendimiento de tu Krustacio Kascarudo hoy"
+        subtitle="Bienvenido a La Playita 593 Marisquería, revisa el rendimiento de hoy"
       />
 
       {/* Stats Grid */}
@@ -166,7 +166,7 @@ const DashboardPage = () => {
                         p-3 rounded-xl
                         ${order.status === 'cobrado' ? 'bg-green-100 text-green-600' :
                           order.status === 'en cocina' ? 'bg-brand/10 text-brand' :
-                          order.status === 'entregado' ? 'bg-blue-100 text-blue-600' :
+                          order.status === 'entregado' ? 'bg-primary-100 text-primary-600' :
                           'bg-amber-100 text-amber-600'}
                       `}>
                         <StatusIcon size={20} />

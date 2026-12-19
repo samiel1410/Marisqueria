@@ -119,7 +119,7 @@ export default function CategoriesPage() {
           )},
           { key: 'name', header: 'Nombre', render: r => <span className="font-semibold text-primary-900">{r.name}</span> },
           { key: 'type', header: 'Tipo', render: r => (
-            <span className={`px-2 py-1 rounded-lg text-xs font-bold uppercase ${r.type === 'bebida' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+            <span className={`px-2 py-1 rounded-lg text-xs font-bold uppercase ${r.type === 'bebida' ? 'bg-primary-100 text-primary-700' : 'bg-orange-100 text-orange-700'}`}>
               {r.type || 'alimento'}
             </span>
           )},

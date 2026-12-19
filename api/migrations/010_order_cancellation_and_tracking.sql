@@ -1,5 +1,3 @@
-USE marisqueria;
-
 ALTER TABLE orders ADD COLUMN updated_by INT NULL;
 ALTER TABLE orders MODIFY COLUMN status ENUM('pendiente', 'en cocina', 'entregado', 'cobrado', 'cancelado') DEFAULT 'pendiente';
 

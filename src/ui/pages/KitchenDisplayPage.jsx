@@ -32,7 +32,9 @@ const KitchenDisplayPage = () => {
     fetchOrders();
 
     // Inicializar Firebase si el permiso ya fue otorgado
-    if (Notification.permission === 'granted') {
+    if (typeof Notification === 'undefined') {
+      setFcmStatus('unsupported');
+    } else if (Notification.permission === 'granted') {
       setFcmStatus('active');
       requestForToken();
     } else if (Notification.permission === 'denied') {
@@ -63,6 +65,10 @@ const KitchenDisplayPage = () => {
   }, [fetchOrders]);
 
   const requestPermission = async () => {
+    if (typeof Notification === 'undefined') {
+      setFcmStatus('unsupported');
+      return;
+    }
     const permission = await Notification.requestPermission();
     if (permission === 'granted') {
       window.location.reload();
@@ -123,6 +129,7 @@ const KitchenDisplayPage = () => {
             <span className="text-sm font-black uppercase tracking-widest text-gray-300">
               {fcmStatus === 'active' ? 'EN VIVO' : 
                fcmStatus === 'denied' ? 'BLOQUEADO' : 
+               fcmStatus === 'unsupported' ? 'NO SOPORTADO' :
                fcmStatus === 'error' ? 'ERROR FCM' : 
                fcmStatus === 'error_subscription' ? 'ERROR SYNC' :
                fcmStatus === 'no_token' ? 'SIN TOKEN' : 'CONECTANDO...'}
@@ -130,7 +137,7 @@ const KitchenDisplayPage = () => {
             {(fcmStatus === 'denied' || fcmStatus === 'connecting' || fcmStatus.includes('error') || fcmStatus === 'no_token') && (
               <button
                 onClick={() => {
-                  if (Notification.permission === 'default') {
+                  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
                     requestPermission();
                   } else {
                     requestForToken();
@@ -182,7 +189,7 @@ const KitchenDisplayPage = () => {
                     </span>
                     <span className={`text-lg font-black uppercase tracking-wider px-3 py-1 rounded-xl w-fit ${
                       order.table_number
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-primary-600 text-white'
                         : 'bg-purple-600 text-white'
                     }`}>
                       {order.table_number ? `MESA ${order.table_number}` : 'PARA LLEVAR'}
@@ -205,7 +212,7 @@ const KitchenDisplayPage = () => {
                 <div className={`py-2 text-center text-base font-black uppercase tracking-[0.3em] border-b ${
                   isPending
                     ? 'bg-orange-500 text-white border-orange-600'
-                    : 'bg-blue-700 text-white border-blue-800'
+                    : 'bg-primary-700 text-white border-primary-800'
                 }`}>
                   {isPending ? '🔴 NUEVO PEDIDO' : '🔵 EN PREPARACIÓN'}
                 </div>

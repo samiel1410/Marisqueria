@@ -87,7 +87,7 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
                 order.payments.map((p, idx) => (
                   <div key={p.id} className={`flex justify-between items-center ${idx > 0 ? 'pt-4 border-t border-slate-50' : ''}`}>
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${p.payment_method === 'efectivo' ? 'bg-emerald-100 text-emerald-600' : 'bg-sky-100 text-sky-600'}`}>
+                      <div className={`p-2 rounded-xl ${p.payment_method === 'efectivo' ? 'bg-emerald-100 text-emerald-600' : 'bg-brand-100 text-brand-600'}`}>
                         {p.payment_method === 'efectivo' ? <Banknote size={20}/> : <CreditCard size={20}/>}
                       </div>
                       <div>
@@ -96,7 +96,7 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
                           {p.created_at ? new Date(p.created_at).toLocaleString() : 'Recién cobrado'}
                         </p>
                         {p.bank_name && (
-                          <p className="text-[10px] text-sky-600 font-bold">{p.bank_name} • {p.account_number}</p>
+                          <p className="text-[10px] text-brand-600 font-bold">{p.bank_name} • {p.account_number}</p>
                         )}
                         {p.receipt_image && (
                           <div className="mt-3 rounded-2xl overflow-hidden border-2 border-slate-100 bg-white p-1.5 shadow-sm">

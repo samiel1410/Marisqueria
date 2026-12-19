@@ -12,13 +12,13 @@ class CashController extends BaseController {
         $registerId = $_GET['register_id'] ?? null;
 
         $query = "
-            SELECT cs.*, u.username, cr.name as register_name
+            SELECT cs.*, u.username, cr.name as register_name, cr.branch_id as register_branch_id
             FROM cash_sessions cs
             JOIN users u ON cs.user_id = u.id
             LEFT JOIN cash_registers cr ON cs.register_id = cr.id
             WHERE cs.status = 'open'
         ";
-        
+
         $params = [];
         if ($registerId) {
             $query .= " AND cs.register_id = ?";
@@ -36,16 +36,17 @@ class CashController extends BaseController {
         }
 
         // Calcular ventas desde la apertura (estrictamente después para evitar traslapes)
+        $branchId = $session['register_branch_id'] ?? $user->branch_id;
         $stmtSales = $db->prepare("
-            SELECT 
+            SELECT
                 COALESCE(SUM(CASE WHEN op.payment_method = 'efectivo' THEN op.amount ELSE 0 END), 0) as cash_sales,
                 COALESCE(SUM(CASE WHEN op.payment_method = 'transferencia' THEN op.amount ELSE 0 END), 0) as transfer_sales
             FROM order_payments op
             JOIN orders o ON op.order_id = o.id
             JOIN users u ON o.user_id = u.id
-            WHERE op.created_at > ? AND u.branch_id = ?
+            WHERE op.created_at > ? AND u.branch_id <=> ?
         ");
-        $stmtSales->execute([$session['opened_at'], $user->branch_id]);
+        $stmtSales->execute([$session['opened_at'], $branchId]);
         $salesData = $stmtSales->fetch(PDO::FETCH_ASSOC);
         $currentCashSales = (float)$salesData['cash_sales'];
         $currentTransferSales = (float)$salesData['transfer_sales'];
@@ -84,8 +85,10 @@ class CashController extends BaseController {
         AuthMiddleware::handle();
         $registerId = $_GET['register_id'] ?? null;
         $limit = (int)($_GET['limit'] ?? 50);
+        if ($limit < 1) $limit = 50;
+        if ($limit > 200) $limit = 200;
         $db = Database::getConnection();
-        
+
         $query = "
             SELECT cs.*, u.username
             FROM cash_sessions cs
@@ -120,7 +123,7 @@ class CashController extends BaseController {
             $this->sendJson(['movements' => []]); // Devolver vacío en lugar de error si no hay sesión abierta
             return;
         }
-        
+
         $stmt = $db->prepare("SELECT * FROM cash_movements WHERE session_id=? ORDER BY created_at DESC");
         $stmt->execute([$sessionId]);
         $this->sendJson(['movements' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
@@ -144,7 +147,7 @@ class CashController extends BaseController {
             $stmtCount = $db->query("SELECT COUNT(*) FROM cash_registers");
             $count = (int)$stmtCount->fetchColumn();
             $nextName = "Caja " . ($count + 1);
-            
+
             $stmtNew = $db->prepare("INSERT INTO cash_registers (name, branch_id, status) VALUES (?, ?, 'active')");
             $stmtNew->execute([$nextName, $user->branch_id]);
             $registerId = $db->lastInsertId();
@@ -186,25 +189,38 @@ class CashController extends BaseController {
         $registerId = $data['register_id'] ?? null;
 
         if ($registerId) {
-            $stmt = $db->prepare("SELECT * FROM cash_sessions WHERE register_id=? AND status='open' LIMIT 1");
+            $stmt = $db->prepare("
+                SELECT cs.*, cr.branch_id as register_branch_id
+                FROM cash_sessions cs
+                LEFT JOIN cash_registers cr ON cs.register_id = cr.id
+                WHERE cs.register_id = ? AND cs.status = 'open'
+                LIMIT 1
+            ");
             $stmt->execute([$registerId]);
         } else {
-            $stmt = $db->query("SELECT * FROM cash_sessions WHERE status='open' LIMIT 1");
+            $stmt = $db->query("
+                SELECT cs.*, cr.branch_id as register_branch_id
+                FROM cash_sessions cs
+                LEFT JOIN cash_registers cr ON cs.register_id = cr.id
+                WHERE cs.status = 'open'
+                LIMIT 1
+            ");
         }
-        
+
         $session = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$session) { $this->sendError('No hay una sesión abierta en esta sucursal', 404); return; }
 
+        $branchId = $session['register_branch_id'] ?? $user->branch_id;
         $stmtSales = $db->prepare("
-            SELECT 
+            SELECT
                 COALESCE(SUM(CASE WHEN op.payment_method = 'efectivo' THEN op.amount ELSE 0 END), 0) as cash_sales,
                 COALESCE(SUM(CASE WHEN op.payment_method = 'transferencia' THEN op.amount ELSE 0 END), 0) as transfer_sales
             FROM order_payments op
             JOIN orders o ON op.order_id = o.id
             JOIN users u ON o.user_id = u.id
-            WHERE op.created_at > ? AND u.branch_id = ?
+            WHERE op.created_at > ? AND u.branch_id <=> ?
         ");
-        $stmtSales->execute([$session['opened_at'], $user->branch_id]);
+        $stmtSales->execute([$session['opened_at'], $branchId]);
         $salesData = $stmtSales->fetch(PDO::FETCH_ASSOC);
         $totalCashSales = (float)$salesData['cash_sales'];
         $totalTransferSales = (float)$salesData['transfer_sales'];
@@ -215,7 +231,7 @@ class CashController extends BaseController {
         $movBalance = (float)$stmtMov->fetchColumn();
 
         $expectedBalance = $session['opening_balance'] + $totalCashSales + $movBalance;
-        
+
         $closingBalance = $data['closing_balance'] ?? $expectedBalance;
         $closingBreakdown = isset($data['closing_breakdown']) ? json_encode($data['closing_breakdown']) : null;
         $difference = $closingBalance - $expectedBalance;
@@ -279,7 +295,7 @@ class CashController extends BaseController {
         } else {
             $stmt = $db->query("SELECT id FROM cash_sessions WHERE status='open' LIMIT 1");
         }
-        
+
         $session = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$session) { $this->sendError('No hay sesión de caja abierta para esta caja', 400); return; }
 
@@ -306,7 +322,7 @@ class CashController extends BaseController {
         $id = $_GET['id'] ?? null;
         if (!$id) { $this->sendError('ID required', 400); return; }
         $db = Database::getConnection();
-        
+
         $stmt = $db->prepare("
             SELECT cs.*, u.username, cr.name as register_name
             FROM cash_sessions cs
@@ -326,8 +342,8 @@ class CashController extends BaseController {
         $end = $session['closed_at'] ?? date('Y-m-d H:i:s');
 
         $stmtOrders = $db->prepare("
-            SELECT o.*, t.number as table_number 
-            FROM orders o 
+            SELECT o.*, t.number as table_number
+            FROM orders o
             LEFT JOIN restaurant_tables t ON o.table_id = t.id
             WHERE (o.status = 'cobrado' OR o.payment_method IS NOT NULL) AND o.created_at BETWEEN ? AND ?
             ORDER BY o.created_at ASC
@@ -337,9 +353,9 @@ class CashController extends BaseController {
 
         foreach ($orders as &$order) {
             $stmtItems = $db->prepare("
-                SELECT oi.*, p.name as product_name 
-                FROM order_items oi 
-                JOIN products p ON oi.product_id = p.id 
+                SELECT oi.*, p.name as product_name
+                FROM order_items oi
+                JOIN products p ON oi.product_id = p.id
                 WHERE oi.order_id = ?
             ");
             $stmtItems->execute([$order['id']]);
@@ -358,7 +374,7 @@ class CashController extends BaseController {
         $id = $_GET['id'] ?? null;
         if (!$id) { $this->sendError('ID required', 400); return; }
         $db = Database::getConnection();
-        
+
         $stmt = $db->prepare("
             SELECT cs.*, u.username, cr.name as register_name
             FROM cash_sessions cs
@@ -378,8 +394,8 @@ class CashController extends BaseController {
         $end = $session['closed_at'] ?? date('Y-m-d H:i:s');
 
         $stmtOrders = $db->prepare("
-            SELECT o.*, t.number as table_number 
-            FROM orders o 
+            SELECT o.*, t.number as table_number
+            FROM orders o
             LEFT JOIN restaurant_tables t ON o.table_id = t.id
             WHERE o.user_id = ? AND (o.status = 'cobrado' OR o.payment_method IS NOT NULL) AND o.created_at BETWEEN ? AND ?
             ORDER BY o.created_at ASC
@@ -389,9 +405,9 @@ class CashController extends BaseController {
 
         foreach ($orders as &$order) {
             $stmtItems = $db->prepare("
-                SELECT oi.*, p.name as product_name 
-                FROM order_items oi 
-                JOIN products p ON oi.product_id = p.id 
+                SELECT oi.*, p.name as product_name
+                FROM order_items oi
+                JOIN products p ON oi.product_id = p.id
                 WHERE oi.order_id = ?
             ");
             $stmtItems->execute([$order['id']]);
@@ -399,10 +415,10 @@ class CashController extends BaseController {
         }
 
         $stmtTotals = $db->prepare("
-            SELECT 
+            SELECT
                 COALESCE(SUM(CASE WHEN payment_method = 'efectivo' THEN amount ELSE 0 END), 0) as cash_sales,
                 COALESCE(SUM(CASE WHEN payment_method = 'transferencia' THEN amount ELSE 0 END), 0) as transfer_sales
-            FROM order_payments 
+            FROM order_payments
             WHERE user_id = ? AND created_at BETWEEN ? AND ?
         ");
         $stmtTotals->execute([$session['user_id'], $start, $end]);
@@ -411,16 +427,20 @@ class CashController extends BaseController {
         $totalTransferSales = (float)$totalsData['transfer_sales'];
 
         if (isset($_GET['download']) && $_GET['download'] == 1) {
+            $registerName = $this->escapeHtml($session['register_name'] ?? '');
+            $cashierName = $this->escapeHtml($session['username'] ?? '');
+            $openedAt = $this->escapeHtml($session['opened_at'] ?? '');
+            $closedAt = $this->escapeHtml($session['closed_at'] ?? 'SESIÓN ABIERTA');
             $html = "
             <html>
             <head>
                 <style>
                     @page { margin: 0; }
                     * { box-sizing: border-box; }
-                    body { 
-                        font-family: 'Courier New', Courier, monospace; 
-                        font-size: 10px; 
-                        color: #000; 
+                    body {
+                        font-family: 'Courier New', Courier, monospace;
+                        font-size: 10px;
+                        color: #000;
                         margin: 0;
                         width: 48mm;
                         padding: 0 1mm 0 3mm;
@@ -439,15 +459,16 @@ class CashController extends BaseController {
             </head>
             <body style='padding: 5px;'>
                 <div class='header'>
-                    <h2>KRUSTACIO KASCARUDO</h2>
+                    <h2>LA PLAYITA 593</h2>
+                    <p>MARISQUERÍA</p>
                     <p>RESUMEN DE CAJA</p>
                     <p>#{$session['id']}</p>
                 </div>
                 <div class='info'>
-                    <p><strong>Caja:</strong> {$session['register_name']}</p>
-                    <p><strong>Cajero:</strong> {$session['username']}</p>
-                    <p><strong>Apertura:</strong> {$session['opened_at']}</p>
-                    <p><strong>Cierre:</strong> " . ($session['closed_at'] ?? 'SESIÓN ABIERTA') . "</p>
+                    <p><strong>Caja:</strong> {$registerName}</p>
+                    <p><strong>Cajero:</strong> {$cashierName}</p>
+                    <p><strong>Apertura:</strong> {$openedAt}</p>
+                    <p><strong>Cierre:</strong> {$closedAt}</p>
                 </div>
 
                 <div class='section-title'>BALANCES</div>
@@ -455,13 +476,13 @@ class CashController extends BaseController {
                     <tr><td>(+) Saldo Inicial:</td><td class='text-right'>\$" . number_format($session['opening_balance'], 2) . "</td></tr>
                     <tr><td>(+) Ventas Efectivo:</td><td class='text-right'>\$" . number_format($totalCashSales ?? 0, 2) . "</td></tr>
                     <tr><td>(+) Ventas Transf:</td><td class='text-right'>\$" . number_format($totalTransferSales ?? 0, 2) . "</td></tr>";
-            
+
             $movIn = 0; $movOut = 0;
             foreach ($movements as $m) {
                 if ($m['type'] === 'ingreso') $movIn += $m['amount'];
                 else $movOut += $m['amount'];
             }
-            
+
             $difference = $session['difference'] ?? 0;
             $statusLabel = "CUADRADO";
             if ($difference > 0) $statusLabel = "SOBRANTE";
@@ -481,9 +502,11 @@ class CashController extends BaseController {
                 <table class='table'>
                     <tr><th align='left'>Tipo</th><th align='left'>Desc.</th><th align='right'>Monto</th></tr>";
                 foreach ($movements as $m) {
+                    $movementType = $this->escapeHtml(ucfirst($m['type']));
+                    $movementDesc = $this->escapeHtml($m['description'] ?? '—');
                     $html .= "<tr>
-                        <td>" . ucfirst($m['type']) . "</td>
-                        <td>" . ($m['description'] ?? '—') . "</td>
+                        <td>{$movementType}</td>
+                        <td>{$movementDesc}</td>
                         <td class='text-right'>" . ($m['type'] === 'ingreso' ? '+' : '-') . "\$" . number_format($m['amount'], 2) . "</td>
                     </tr>";
                 }
@@ -509,7 +532,7 @@ class CashController extends BaseController {
                     <p>Firma Cajero</p>
                     <br><br>
                     <p>_______________________</p>
-                    <p>{$session['username']}</p>
+                    <p>{$cashierName}</p>
                 </div>
             </body>
             </html>";
@@ -522,7 +545,7 @@ class CashController extends BaseController {
 
                 // If remote printing, send notification (DO NOT SEND HTML in payload, it exceeds 4KB limit)
                 \App\Infrastructure\Services\NotificationService::sendToTopic('new_orders', 'Imprimir Caja', "Imprimiendo reporte de caja...", [
-                    'type' => 'print_cash_request', 
+                    'type' => 'print_cash_request',
                     'session_id' => (string)$id
                 ]);
                 $this->sendJson(['success' => true]);
@@ -539,9 +562,9 @@ class CashController extends BaseController {
             $dompdf = new \Dompdf\Dompdf();
             $dompdf->loadHtml($html);
             // 58mm is approx 164.41 points.
-            $dompdf->setPaper(array(0, 0, 164.41, 600)); 
+            $dompdf->setPaper(array(0, 0, 164.41, 600));
             $dompdf->render();
-            
+
             header("Content-Type: application/pdf");
             echo $dompdf->output();
             exit;
@@ -557,41 +580,64 @@ class CashController extends BaseController {
     // POST /cash/update-breakdown
     public function updateBreakdowns(): void {
         AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         if (!$id) { $this->sendError('ID required', 400); return; }
 
         $db = Database::getConnection();
-        
+        $stmtSession = $db->prepare("
+            SELECT COALESCE(cr.branch_id, u.branch_id) AS branch_id, cs.opened_at, cs.closed_at
+            FROM cash_sessions cs
+            JOIN users u ON cs.user_id = u.id
+            LEFT JOIN cash_registers cr ON cs.register_id = cr.id
+            WHERE cs.id = ?
+        ");
+        $stmtSession->execute([$id]);
+        $sessionRow = $stmtSession->fetch(PDO::FETCH_ASSOC);
+        if (!$sessionRow) {
+            $this->sendError('Session not found', 404);
+            return;
+        }
+
         $openingBalance = (float)($data['opening_balance'] ?? 0);
         $openingBreakdown = isset($data['opening_breakdown']) ? json_encode($data['opening_breakdown']) : null;
         $closingBalance = (float)($data['closing_balance'] ?? 0);
         $closingBreakdown = isset($data['closing_breakdown']) ? json_encode($data['closing_breakdown']) : null;
-        $expectedBalance = (float)($data['expected_balance'] ?? 0);
-        $difference = $closingBalance - $expectedBalance;
-        
-        $openedAt = $data['opened_at'] ?? null;
-        $closedAt = $data['closed_at'] ?? null;
 
-        // Recalcular ventas en base al nuevo rango de fechas
+        $openedAt = !empty($data['opened_at']) ? $data['opened_at'] : $sessionRow['opened_at'];
+        $closedAt = array_key_exists('closed_at', $data) ? $data['closed_at'] : $sessionRow['closed_at'];
+        if ($closedAt === '') $closedAt = null;
+
+        // Recalcular ventas con el mismo criterio usado al abrir/cerrar la caja
         $endRange = $closedAt ?: date('Y-m-d H:i:s');
-        $stmtSales = $db->prepare("SELECT COALESCE(SUM(total),0) FROM orders WHERE (status='cobrado' OR payment_method IS NOT NULL) AND created_at BETWEEN ? AND ?");
-        $stmtSales->execute([$openedAt, $endRange]);
-        $totalSales = (float)$stmtSales->fetchColumn();
+        $stmtSales = $db->prepare("
+            SELECT
+                COALESCE(SUM(CASE WHEN op.payment_method = 'efectivo' THEN op.amount ELSE 0 END), 0) as cash_sales,
+                COALESCE(SUM(CASE WHEN op.payment_method = 'transferencia' THEN op.amount ELSE 0 END), 0) as transfer_sales
+            FROM order_payments op
+            JOIN orders o ON op.order_id = o.id
+            JOIN users u ON o.user_id = u.id
+            WHERE op.created_at > ? AND op.created_at <= ? AND u.branch_id <=> ?
+        ");
+        $stmtSales->execute([$openedAt, $endRange, $sessionRow['branch_id']]);
+        $salesData = $stmtSales->fetch(PDO::FETCH_ASSOC);
+        $cashSales = (float)($salesData['cash_sales'] ?? 0);
+        $transferSales = (float)($salesData['transfer_sales'] ?? 0);
+        $totalSales = $cashSales + $transferSales;
 
         // Recalcular balance de movimientos (los movimientos están atados al session_id)
         $stmtMov = $db->prepare("SELECT COALESCE(SUM(CASE WHEN type='ingreso' THEN amount ELSE -amount END),0) FROM cash_movements WHERE session_id=?");
         $stmtMov->execute([$id]);
         $movBalance = (float)$stmtMov->fetchColumn();
 
-        $expectedBalance = $openingBalance + $totalSales + $movBalance;
+        $expectedBalance = $openingBalance + $cashSales + $movBalance;
         $difference = $closingBalance - $expectedBalance;
 
         $stmt = $db->prepare("
-            UPDATE cash_sessions 
-            SET opening_balance = ?, 
-                opening_breakdown = ?, 
-                closing_balance = ?, 
+            UPDATE cash_sessions
+            SET opening_balance = ?,
+                opening_breakdown = ?,
+                closing_balance = ?,
                 closing_breakdown = ?,
                 expected_balance = ?,
                 total_sales = ?,

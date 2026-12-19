@@ -192,7 +192,7 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
         </div>
 
         <div className="flex-1 flex gap-5 p-5 overflow-hidden min-h-0">
-          <Section label="Apertura" qty={openQty} setQ={(k, v) => setOpenQty(q => ({...q, [k]: v}))} total={openTotal} color="text-brand" bgColor="bg-blue-50/60" dateValue={openedAt} onDateChange={setOpenedAt} dateLabel="Fecha Apertura" icon={<Unlock size={11}/>}/>
+          <Section label="Apertura" qty={openQty} setQ={(k, v) => setOpenQty(q => ({...q, [k]: v}))} total={openTotal} color="text-brand" bgColor="bg-primary-50/60" dateValue={openedAt} onDateChange={setOpenedAt} dateLabel="Fecha Apertura" icon={<Unlock size={11}/>}/>
           <Section label="Cierre" qty={closeQty} setQ={(k, v) => setCloseQty(q => ({...q, [k]: v}))} total={closeTotal} color="text-red-500" bgColor="bg-red-50/50" dateValue={closedAt} onDateChange={setClosedAt} dateLabel="Fecha Cierre" icon={<Lock size={11}/>}/>
         </div>
       </div>

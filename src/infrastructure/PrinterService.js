@@ -88,7 +88,8 @@ export const handleRemotePrint = async (orderId) => {
         data: `
           <div style="font-family: 'Courier New', Courier, monospace; width: 48mm; margin: 0; padding: 0 1mm 0 3mm; font-size: 10px; color: #000; box-sizing: border-box;">
             <div style="text-align: center; margin-bottom: 10px;">
-              <h2 style="margin: 0; font-size: 16px; font-weight: bold;">KRUSTACIO KASCARUDO</h2>
+              <h2 style="margin: 0; font-size: 16px; font-weight: bold;">LA PLAYITA 593</h2>
+              <p style="margin: 0; font-size: 11px;">MARISQUERÍA</p>
               <p style="margin: 0; font-size: 11px;">Nota de Venta</p>
             </div>
             

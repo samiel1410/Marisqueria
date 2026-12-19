@@ -24,12 +24,16 @@ class PrintQueueController extends BaseController {
     // POST /print-queue/status
     public function updateStatus(): void {
         AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         $status = $data['status'] ?? 'done';
         
         if (!$id) {
             $this->sendError('Job ID is required', 400);
+            return;
+        }
+        if (!in_array($status, ['pending', 'done', 'failed'], true)) {
+            $this->sendError('Invalid status', 400);
             return;
         }
         

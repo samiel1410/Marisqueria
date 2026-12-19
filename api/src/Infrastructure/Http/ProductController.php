@@ -6,6 +6,7 @@ use PDO;
 class ProductController extends BaseController {
 
     public function index(): void {
+        AuthMiddleware::handle();
         $sql = "";
         $execParams = [];
         $currentDay = strtolower(date('l'));
@@ -20,6 +21,8 @@ class ProductController extends BaseController {
             $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
             if ($page < 1) $page = 1;
             $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 100;
+            if ($limit < 1) $limit = 100;
+            if ($limit > 500) $limit = 500;
             $offset = ($page - 1) * $limit;
             
             $search = $_GET['search'] ?? '';
@@ -102,14 +105,14 @@ class ProductController extends BaseController {
                 'page' => $page,
                 'limit' => $limit
             ]);
-        } catch (\Exception $e) {
-            $this->sendError("Error al cargar productos", 500, [
-                'message' => $e->getMessage()
-            ]);
+        } catch (\Throwable $e) {
+            error_log('Product index error: ' . $e->getMessage());
+            $this->sendError("Error al cargar productos", 500);
         }
     }
 
     public function show(): void {
+        AuthMiddleware::handle();
         $id = $_GET['id'] ?? null;
         if (!$id) { $this->sendError('ID required', 400); return; }
         $db = Database::getConnection();
@@ -137,6 +140,7 @@ class ProductController extends BaseController {
     }
 
     public function store(): void {
+        AuthMiddleware::handle();
         try {
             $isMultipart = isset($_POST['name']);
             if ($isMultipart) {
@@ -145,7 +149,8 @@ class ProductController extends BaseController {
                 $data = json_decode(file_get_contents('php://input'), true) ?? [];
             }
 
-            if (empty($data['name']) || empty($data['price']) || empty($data['category_id'])) {
+            if (empty($data['name']) || !isset($data['price']) || $data['price'] === ''
+                || !is_numeric($data['price']) || (float)$data['price'] < 0 || empty($data['category_id'])) {
                 $this->sendError('name, price and category_id are required', 400);
                 return;
             }
@@ -175,16 +180,20 @@ class ProductController extends BaseController {
 
             if (!empty($data['branch_stocks'])) {
                 $branchStocks = is_string($data['branch_stocks']) ? json_decode($data['branch_stocks'], true) : $data['branch_stocks'];
-                $this->saveBranchStocks($db, $productId, $branchStocks);
+                if (is_array($branchStocks)) {
+                    $this->saveBranchStocks($db, $productId, $branchStocks);
+                }
             }
 
             $this->sendJson(['message' => 'Product created', 'id' => $productId], 201);
-        } catch (\Exception $e) {
-            $this->sendError('Error al crear producto: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Product create error: ' . $e->getMessage());
+            $this->sendError('Error al crear producto', 500);
         }
     }
 
     public function update(): void {
+        AuthMiddleware::handle();
         try {
             $isMultipart = isset($_POST['id']);
             if ($isMultipart) {
@@ -228,25 +237,29 @@ class ProductController extends BaseController {
             }
 
             $this->sendSuccess([], 'Product updated');
-        } catch (\Exception $e) {
-            $this->sendError('Error al actualizar producto: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Product update error: ' . $e->getMessage());
+            $this->sendError('Error al actualizar producto', 500);
         }
     }
 
     public function delete(): void {
+        AuthMiddleware::handle();
         try {
-            $data = json_decode(file_get_contents('php://input'), true);
+            $data = json_decode(file_get_contents('php://input'), true) ?? [];
             $id = $data['id'] ?? null;
             if (!$id) { $this->sendError('ID required', 400); return; }
             $db = Database::getConnection();
             $db->prepare("DELETE FROM products WHERE id=?")->execute([$id]);
             $this->sendSuccess([], 'Product deleted');
-        } catch (\Exception $e) {
-            $this->sendError('Error al eliminar producto: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Product delete error: ' . $e->getMessage());
+            $this->sendError('Error al eliminar producto', 500);
         }
     }
 
     private function saveBranchStocks($db, $productId, $branchStocks): void {
+        if (!is_array($branchStocks)) return;
         foreach ($branchStocks as $bs) {
             if (empty($bs['branch_id'])) continue;
             $stmt = $db->prepare("INSERT INTO product_branch_stock (product_id, branch_id, stock) VALUES (?, ?, ?)
@@ -256,10 +269,21 @@ class ProductController extends BaseController {
     }
 
     private function uploadImage(array $file): ?string {
-        $uploadDir = __DIR__ . '/../../public/uploads/products/';
+        $uploadDir = __DIR__ . '/../../../public/uploads/products/';
         $isVercel = strpos(__DIR__, '/var/task') !== false;
-        
-        $type = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+
+        $type = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
+        if (!in_array($type, $allowedExtensions, true)) {
+            return null;
+        }
+        if (function_exists('mime_content_type')) {
+            $detectedMime = @mime_content_type($file['tmp_name']);
+            if (!$detectedMime || !in_array($detectedMime, $allowedMimes, true)) {
+                return null;
+            }
+        }
         $src = null;
 
         // Try to create image resource based on type
@@ -323,8 +347,10 @@ class ProductController extends BaseController {
         if ($isVercel) {
             $data = @file_get_contents($file['tmp_name']);
             if ($data) {
-                $mime = mime_content_type($file['tmp_name']) ?: 'image/' . $type;
-                return 'data:' . $mime . ';base64,' . base64_encode($data);
+                $mime = function_exists('mime_content_type') ? (@mime_content_type($file['tmp_name']) ?: '') : '';
+                if (in_array($mime, $allowedMimes, true)) {
+                    return 'data:' . $mime . ';base64,' . base64_encode($data);
+                }
             }
         }
         

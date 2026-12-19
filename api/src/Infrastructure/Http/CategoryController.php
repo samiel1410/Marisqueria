@@ -8,6 +8,7 @@ use PDO;
 class CategoryController extends BaseController {
     
     public function index(): void {
+        AuthMiddleware::handle();
         $db = Database::getConnection();
         $stmt = $db->query("SELECT * FROM categories ORDER BY name ASC");
         $categories = $stmt->fetchAll();
@@ -16,7 +17,8 @@ class CategoryController extends BaseController {
     }
     
     public function store(): void {
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::handle();
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         if (empty($data['name'])) {
             $this->sendError('Name is required', 400);
             return;
@@ -30,7 +32,8 @@ class CategoryController extends BaseController {
     }
 
     public function delete(): void {
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::handle();
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         if (!$id) {
             $this->sendError('ID required', 400);
@@ -42,7 +45,8 @@ class CategoryController extends BaseController {
     }
 
     public function update(): void {
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::handle();
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id   = $data['id'] ?? null;
         $name = trim($data['name'] ?? '');
         $type = $data['type'] ?? 'alimento';

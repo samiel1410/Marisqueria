@@ -1,0 +1,2 @@
+-- This migration is executed by api/migrate_013.php.
+-- It uses INFORMATION_SCHEMA checks so it works on both MySQL and MariaDB.

@@ -6,6 +6,7 @@ use App\Infrastructure\Persistence\Database;
 
 class BranchController extends BaseController {
     public function index(): void {
+        AuthMiddleware::handle();
         $db = Database::getConnection();
         $stmt = $db->query("SELECT id, name, address, created_at FROM branches ORDER BY id DESC");
         $branches = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -13,6 +14,7 @@ class BranchController extends BaseController {
     }
 
     public function show(): void {
+        AuthMiddleware::handle();
         $id = $_GET['id'] ?? null;
         if (!$id) {
             $this->sendError('Branch id is required', 400);

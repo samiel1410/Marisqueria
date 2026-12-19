@@ -1,24 +1,44 @@
 import { initializeApp } from "firebase/app";
-import { getMessaging, onMessage, getToken, deleteToken } from "firebase/messaging";
+import { getMessaging, onMessage, getToken, deleteToken, isSupported } from "firebase/messaging";
+import api from "./api";
 
-// TODO: Replace with your actual Firebase Web config from the Firebase Console
 const firebaseConfig = {
   apiKey: "AIzaSyAtYB65LKbCFMi_RjMIsBlIS6yZ_Qkwxo4",
   authDomain: "marisqueria-98af1.firebaseapp.com",
   projectId: "marisqueria-98af1",
   storageBucket: "marisqueria-98af1.firebasestorage.app",
   messagingSenderId: "642738023956",
-  appId: "1:642738023956:web:3db8825c84ce8870c48101" // This needs to be obtained from Firebase Console -> Web App
+  appId: "1:642738023956:web:3db8825c84ce8870c48101"
 };
 
-import api from "./api";
-
 const app = initializeApp(firebaseConfig);
-export const messaging = getMessaging(app);
+
+let messagingPromise = null;
+let messagingInstance = null;
+
+export const getMessagingInstance = async () => {
+  if (!messagingPromise) {
+    messagingPromise = isSupported()
+      .then((supported) => {
+        if (!supported) return null;
+        messagingInstance = getMessaging(app);
+        return messagingInstance;
+      })
+      .catch(() => null);
+  }
+  return messagingInstance ?? messagingPromise;
+};
 
 export const requestForToken = async () => {
   console.log('%c[FCM]%c Requesting token...', 'color: #3b82f6; font-weight: bold;', '');
-  
+
+  const messaging = await getMessagingInstance();
+  if (!messaging) {
+    console.warn('%c[FCM]%c Messaging is not supported in this browser.', 'color: #f59e0b; font-weight: bold;');
+    window.dispatchEvent(new CustomEvent('fcm-status', { detail: 'unsupported' }));
+    return null;
+  }
+
   try {
     if (!localStorage.getItem('fcm_token_reset_v4')) {
       await deleteToken(messaging);
@@ -33,12 +53,10 @@ export const requestForToken = async () => {
     .then((currentToken) => {
       if (currentToken) {
         console.log('%c[FCM]%c Token obtained:', 'color: #10b981; font-weight: bold;', '', currentToken.substring(0, 10) + '...');
-        // Send token to server to subscribe to topics
         api.post('/notifications/subscribe', { token: currentToken, topic: 'new_orders' })
           .then(() => console.log('%c[FCM]%c Successfully subscribed to new_orders', 'color: #10b981; font-weight: bold;', ''))
           .catch(err => {
             console.error('%c[FCM]%c Error subscribing to topic:', 'color: #ef4444; font-weight: bold;', '', err);
-            // Si falla la suscripción, avisamos que el tiempo real podría estar afectado
             window.dispatchEvent(new CustomEvent('fcm-status', { detail: 'error_subscription' }));
           });
       } else {
@@ -52,10 +70,8 @@ export const requestForToken = async () => {
     });
 };
 
-export const onMessageListener = () =>
-  new Promise((resolve) => {
-    onMessage(messaging, (payload) => {
-      console.log("Payload received: ", payload);
-      resolve(payload);
-    });
-  });
+export const onForegroundMessage = async (handler) => {
+  const messaging = await getMessagingInstance();
+  if (!messaging) return () => {};
+  return onMessage(messaging, handler);
+};

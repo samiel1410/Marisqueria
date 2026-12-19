@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api, { BASE_URL } from '../../infrastructure/api';
+import api from '../../infrastructure/api';
 import { ShoppingCart, Clock, CheckCircle2, ChevronRight, Filter, Search, Printer, DollarSign, XCircle, Calendar, Monitor, Edit3, MoreHorizontal, Eye, Undo2, Plus, FileText } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { handleRemotePrint } from '../../infrastructure/PrinterService';
@@ -285,7 +285,7 @@ const OrdersPage = () => {
                         
                         <button 
                           onClick={() => { handleRemotePrint(o.id); setActiveMenuId(null); }}
-                          className="w-full px-4 py-2 text-left text-xs font-bold text-sky-600 hover:bg-sky-50 flex items-center gap-2"
+                          className="w-full px-4 py-2 text-left text-xs font-bold text-brand-600 hover:bg-brand-50 flex items-center gap-2"
                         >
                           <Printer size={14}/> Imprimir Ticket (QZ)
                         </button>
@@ -349,7 +349,8 @@ const OrdersPage = () => {
         isOpen={!!printOrder}
         onClose={() => setPrintOrder(null)}
         title={`Orden #${paginatedOrders.find(o => o.id === printOrder)?.daily_number || printOrder}`}
-        pdfUrl={`${BASE_URL}/orders/print?order_id=${printOrder}&view=1&token=${localStorage.getItem('token')}`}
+        pdfPath={`/orders/print?order_id=${printOrder}&view=1`}
+        downloadName={`orden_${printOrder}.pdf`}
       />
 
       <OrderEditModal

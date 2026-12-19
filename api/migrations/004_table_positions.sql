@@ -1,5 +1,3 @@
-USE marisqueria;
-
 -- Add position columns to restaurant_tables for visual layout
 ALTER TABLE restaurant_tables
   ADD COLUMN pos_x INT DEFAULT 0,

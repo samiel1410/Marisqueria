@@ -8,12 +8,12 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/marisqueria/web/api/public'),
+        rewrite: (path) => path.replace(/^\/api(?:\/public)?/, '/marisqueria/web/api/public'),
       },
       '/uploads': {
         target: 'http://localhost',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/uploads/, '/marisqueria/web/api/uploads'),
+        rewrite: (path) => path.replace(/^\/uploads/, '/marisqueria/web/api/public/uploads'),
       },
     },
   },

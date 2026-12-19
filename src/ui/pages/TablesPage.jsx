@@ -160,7 +160,7 @@ function TableCard({ table, selected, editMode, onPointerDown, onClick, onEdit, 
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onEdit(table); }}
-            className="w-10 h-10 rounded-full bg-white text-blue-600 shadow-xl border border-blue-100 flex items-center justify-center hover:bg-blue-50 transition-colors"
+            className="w-10 h-10 rounded-full bg-white text-primary-600 shadow-xl border border-primary-100 flex items-center justify-center hover:bg-primary-50 transition-colors"
             title="Editar"
           >
             <Pencil size={18} />

@@ -51,7 +51,7 @@ export default function SessionRow({ session, onPrint, onEdit }) {
           </button>
           <button 
             onClick={(e) => { e.stopPropagation(); onEdit(session); }}
-            className="p-2 hover:bg-primary-100 rounded-lg text-primary-400 hover:text-blue-600 transition-colors"
+            className="p-2 hover:bg-primary-100 rounded-lg text-primary-400 hover:text-primary-600 transition-colors"
             title="Editar Desglose"
           >
             <Pencil size={18}/>

@@ -2,41 +2,55 @@
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
 
-set_error_handler(function($errno, $errstr, $errfile, $errline) {
-    if (!(error_reporting() & $errno)) return false;
-    
-    $logMsg = date('Y-m-d H:i:s') . " [Error $errno] $errstr in $errfile on line $errline\n";
-    @file_put_contents(__DIR__ . '/../scratch/php_errors.log', $logMsg, FILE_APPEND);
+function logApplicationError(string $label, string $message): void
+{
+    $logDir = __DIR__ . '/../scratch';
+    if (!is_dir($logDir)) {
+        @mkdir($logDir, 0755, true);
+    }
+    $logLine = date('Y-m-d H:i:s') . " [$label] $message\n";
+    @file_put_contents($logDir . '/php_errors.log', $logLine, FILE_APPEND);
+    error_log("[$label] $message");
+}
 
-    http_response_code(500);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'error' => 'Early PHP Error',
-        'message' => $errstr,
-        'file' => $errfile,
-        'line' => $errline
-    ]);
-    exit;
+set_error_handler(function ($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+
+    logApplicationError("Error $errno", "$errstr in $errfile on line $errline");
+    // Warnings and notices are logged, never exposed in responses.
+    return true;
 });
 
-register_shutdown_function(function() {
+register_shutdown_function(function () {
     $error = error_get_last();
-    if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
-        $logMsg = date('Y-m-d H:i:s') . " [FATAL] {$error['message']} in {$error['file']} on line {$error['line']}\n";
-        @file_put_contents(__DIR__ . '/../scratch/php_errors.log', $logMsg, FILE_APPEND);
-
-        http_response_code(500);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode([
-            'error' => 'Fatal Shutdown Error',
-            'message' => $error['message'],
-            'file' => $error['file'],
-            'line' => $error['line']
-        ]);
+    if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        logApplicationError('FATAL', "{$error['message']} in {$error['file']} on line {$error['line']}");
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode(['error' => 'Internal server error']);
     }
 });
 
 date_default_timezone_set('America/Guayaquil');
+
+require_once __DIR__ . '/../vendor/autoload.php';
+use Dotenv\Dotenv;
+use App\Infrastructure\Http\Router;
+
+$envLoaded = false;
+if (file_exists(__DIR__ . '/../../.env')) {
+    $dotenv = Dotenv::createImmutable(__DIR__ . '/../../');
+    $dotenv->load();
+    $envLoaded = true;
+}
+if (!$envLoaded && file_exists(__DIR__ . '/../.env')) {
+    $dotenv = Dotenv::createImmutable(__DIR__ . '/..');
+    $dotenv->load();
+}
 
 // CORS Headers
 $allowedOrigins = [
@@ -46,27 +60,32 @@ $allowedOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:5173',
     'http://127.0.0.1:5174',
-    'https://marisqueria-pi.vercel.app'
+    'https://marisqueria-pi.vercel.app',
 ];
 
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-header("Access-Control-Allow-Origin: " . (in_array($origin, $allowedOrigins) ? $origin : "*"));
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept");
-header("Access-Control-Allow-Credentials: false");
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
+$configuredOrigins = getenv('CORS_ALLOWED_ORIGINS') ?: ($_ENV['CORS_ALLOWED_ORIGINS'] ?? '');
+if (is_string($configuredOrigins) && $configuredOrigins !== '') {
+    foreach (explode(',', $configuredOrigins) as $configuredOrigin) {
+        $configuredOrigin = trim($configuredOrigin);
+        if ($configuredOrigin !== '') {
+            $allowedOrigins[] = $configuredOrigin;
+        }
+    }
 }
 
-require_once __DIR__ . '/../vendor/autoload.php';
-use Dotenv\Dotenv;
-use App\Infrastructure\Http\Router;
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$originAllowed = $origin !== '' && in_array($origin, $allowedOrigins, true);
+if ($originAllowed) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Vary: Origin');
+}
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept');
+header('Access-Control-Allow-Credentials: false');
 
-if (file_exists(__DIR__ . '/../../.env')) {
-    $dotenv = Dotenv::createImmutable(__DIR__ . '/../../');
-    $dotenv->load();
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code($origin !== '' && !$originAllowed ? 403 : 204);
+    exit;
 }
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -80,9 +99,25 @@ if (strpos($uri, '/public') !== false) {
 if (empty($uri)) $uri = '/';
 if ($uri[0] !== '/') $uri = '/' . $uri;
 
+// Apply pending database migrations automatically on the first API request after a deploy.
+// Health/certificate endpoints stay available even if the database is not configured.
+$skipAutoMigration = in_array($uri, ['/', '/qz/certificate', '/qz/download'], true);
+
+if (!$skipAutoMigration) {
+    try {
+        \App\Infrastructure\Persistence\Migrator::ensureUpToDate();
+    } catch (Throwable $e) {
+        logApplicationError('Migration', $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Database migration failed']);
+        exit;
+    }
+}
+
 $router = new Router();
 
-$router->add('GET', '/', function () { echo json_encode(['message' => 'API is running']); });
+$router->add('GET', '/', function () { echo json_encode(['message' => 'La Playita 593 POS API is running']); });
 
 // Auth
 $router->add('POST', '/login', [\App\Infrastructure\Http\AuthController::class, 'login']);
@@ -96,6 +131,7 @@ $router->add('POST', '/categories/delete', [\App\Infrastructure\Http\CategoryCon
 
 // Products
 $router->add('GET', '/products', [\App\Infrastructure\Http\ProductController::class, 'index']);
+$router->add('GET', '/products/show', [\App\Infrastructure\Http\ProductController::class, 'show']);
 $router->add('POST', '/products', [\App\Infrastructure\Http\ProductController::class, 'store']);
 $router->add('POST', '/products/update', [\App\Infrastructure\Http\ProductController::class, 'update']);
 $router->add('POST', '/products/delete', [\App\Infrastructure\Http\ProductController::class, 'delete']);
@@ -204,23 +240,11 @@ $router->add('GET', '/qz/download', function() {
 $router->add('GET', '/print-queue', [\App\Infrastructure\Http\PrintQueueController::class, 'getPending']);
 $router->add('POST', '/print-queue/status', [\App\Infrastructure\Http\PrintQueueController::class, 'updateStatus']);
 
-$router->add('GET', '/reset-admin', function() {
-    $db = \App\Infrastructure\Persistence\Database::getConnection();
-    $newPassword = password_hash('admin123', PASSWORD_BCRYPT);
-    $stmt = $db->prepare("UPDATE users SET password = ? WHERE username = 'admin'");
-    $stmt->execute([$newPassword]);
-    echo json_encode(['message' => 'Contraseña de admin actualizada a: admin123']);
-});
-
 try {
     $router->run($method, $uri);
 } catch (Throwable $e) {
+    logApplicationError('Unhandled', $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'error' => 'Global Router Error',
-        'message' => $e->getMessage(),
-        'file' => $e->getFile(),
-        'line' => $e->getLine()
-    ]);
+    echo json_encode(['error' => 'Internal server error']);
 }

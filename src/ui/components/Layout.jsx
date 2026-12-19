@@ -3,7 +3,7 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { ToastProvider } from './Toast';
 import {
   LayoutDashboard, Package, ListOrdered, LogOut,
-  Wallet, GitBranch, Users, UserPlus, Table2, UtensilsCrossed,
+  Wallet, GitBranch, Users, UserPlus, Table2,
   ChevronDown, ChevronRight, Tag, Award, CreditCard, Printer, Calendar, FileBarChart,
   ShoppingCart, ChefHat
 } from 'lucide-react';
@@ -54,14 +54,13 @@ const Layout = () => {
       <aside className="w-64 min-h-screen py-8 px-4 flex flex-col border-r border-primary-200 bg-white sticky top-0 h-screen overflow-y-auto">
 
         {/* Logo */}
-        <div className="mb-8 px-2 flex items-center gap-3">
-          <div className="p-2 bg-brand/10 rounded-xl">
-            <UtensilsCrossed size={22} className="text-brand" />
-          </div>
-          <div>
-            <h2 className="text-lg font-display font-bold text-primary-900 leading-tight">Krustacio Kascarudo</h2>
-            <span className="text-brand font-bold text-xs tracking-widest uppercase">POS</span>
-          </div>
+        <div className="mb-8 px-1 flex flex-col items-center">
+          <img
+            src="/logo-la-playita.png"
+            alt="La Playita 593 Marisquería"
+            className="w-full h-auto max-h-32 object-contain"
+          />
+          <span className="mt-1 text-brand-600 font-bold text-[10px] tracking-[0.28em] uppercase">Sistema POS</span>
         </div>
 
         {/* Nav */}
@@ -156,7 +155,7 @@ const Layout = () => {
 
         {/* Notifications + logout */}
         <div className="mt-4 pt-4 border-t border-primary-100 flex flex-col gap-2">
-          {Notification.permission !== 'granted' && (
+          {typeof Notification !== 'undefined' && Notification.permission !== 'granted' && (
             <button
               onClick={() => {
                 Notification.requestPermission().then(permission => {

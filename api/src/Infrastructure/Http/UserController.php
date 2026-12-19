@@ -48,8 +48,8 @@ class UserController extends BaseController {
             return;
         }
 
-        $data = json_decode(file_get_contents('php://input'), true);
-        $username = $data['username'] ?? null;
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
+        $username = trim((string)($data['username'] ?? ''));
         $password = $data['password'] ?? null;
         $role = $data['role'] ?? 'empleado';
         $branch_id = $data['branch_id'] ?? null;
@@ -85,7 +85,12 @@ class UserController extends BaseController {
             $id = $db->lastInsertId();
             $this->sendJson(['user' => ['id' => (int)$id, 'username' => $username, 'role' => $role, 'branch_id' => $branch_id]], 201);
         } catch (\PDOException $e) {
-            $this->sendError('Error creating user: ' . $e->getMessage(), 500);
+            error_log('User create error: ' . $e->getMessage());
+            if ($e->getCode() === '23000') {
+                $this->sendError('El nombre de usuario ya existe', 409);
+                return;
+            }
+            $this->sendError('Error interno del servidor', 500);
         }
     }
 
@@ -96,9 +101,9 @@ class UserController extends BaseController {
             return;
         }
 
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
-        $username = $data['username'] ?? null;
+        $username = trim((string)($data['username'] ?? ''));
         $password = $data['password'] ?? null;
         $role = $data['role'] ?? null;
         $branch_id = $data['branch_id'] ?? null;
@@ -139,7 +144,12 @@ class UserController extends BaseController {
             $stmt->execute($params);
             $this->sendJson(['user' => ['id' => (int)$id, 'username' => $username, 'role' => $role, 'branch_id' => $branch_id]]);
         } catch (\PDOException $e) {
-            $this->sendError('Error updating user: ' . $e->getMessage(), 500);
+            error_log('User update error: ' . $e->getMessage());
+            if ($e->getCode() === '23000') {
+                $this->sendError('El nombre de usuario ya existe', 409);
+                return;
+            }
+            $this->sendError('Error interno del servidor', 500);
         }
     }
 
@@ -149,15 +159,24 @@ class UserController extends BaseController {
             $this->sendError('Permission denied', 403);
             return;
         }
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         if (!$id) {
             $this->sendError('User id is required', 400);
             return;
         }
+        if ((int)$id === (int)$user->id) {
+            $this->sendError('No puedes eliminar tu propio usuario', 400);
+            return;
+        }
         $db = Database::getConnection();
-        $stmt = $db->prepare("DELETE FROM users WHERE id = ?");
-        $stmt->execute([$id]);
-        $this->sendSuccess([], 'User deleted');
+        try {
+            $stmt = $db->prepare("DELETE FROM users WHERE id = ?");
+            $stmt->execute([$id]);
+            $this->sendSuccess([], 'User deleted');
+        } catch (\PDOException $e) {
+            error_log('User delete error: ' . $e->getMessage());
+            $this->sendError('No se puede eliminar el usuario porque tiene registros asociados', 409);
+        }
     }
 }

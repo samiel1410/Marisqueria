@@ -6,6 +6,7 @@ use PDO;
 class InventoryController extends BaseController {
 
     public function movements(): void {
+        AuthMiddleware::handle();
         try {
             $productId = $_GET['product_id'] ?? null;
             $db = Database::getConnection();
@@ -27,8 +28,9 @@ class InventoryController extends BaseController {
             $stmt = $db->prepare($sql);
             $stmt->execute($params);
             $this->sendJson(['movements' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
-        } catch (\Exception $e) {
-            $this->sendError('Error al obtener movimientos: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Inventory movements error: ' . $e->getMessage());
+            $this->sendError('Error al obtener movimientos', 500);
         }
     }
 
@@ -89,13 +91,15 @@ class InventoryController extends BaseController {
 
             $db->commit();
             $this->sendJson(['previous_stock' => $prevStock, 'new_stock' => $newStock], 201);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             if (isset($db) && $db->inTransaction()) $db->rollBack();
-            $this->sendError('Error: ' . $e->getMessage(), 500);
+            error_log('Inventory movement error: ' . $e->getMessage());
+            $this->sendError('Error al registrar movimiento', 500);
         }
     }
 
     public function branchStock(): void {
+        AuthMiddleware::handle();
         try {
             $productId = $_GET['product_id'] ?? null;
             if (!$productId) { $this->sendError('product_id required', 400); return; }
@@ -108,8 +112,9 @@ class InventoryController extends BaseController {
             ");
             $stmt->execute([$productId]);
             $this->sendJson(['branch_stock' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
-        } catch (\Exception $e) {
-            $this->sendError('Error al obtener stock por sucursal: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Branch stock error: ' . $e->getMessage());
+            $this->sendError('Error al obtener stock por sucursal', 500);
         }
     }
 
@@ -151,8 +156,9 @@ class InventoryController extends BaseController {
             $stmt = $db->prepare($sql);
             $stmt->execute($params);
             $this->sendJson(['data' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
-        } catch (\Exception $e) {
-            $this->sendError('Error en reporte de inventario: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Inventory report error: ' . $e->getMessage());
+            $this->sendError('Error en reporte de inventario', 500);
         }
     }
 
@@ -191,8 +197,9 @@ class InventoryController extends BaseController {
             // ... (keeping the original raw_html logic here if needed)
             
             $this->sendJson(['data' => $data]);
-        } catch (\Exception $e) {
-            $this->sendError('Error: ' . $e->getMessage(), 500);
+        } catch (\Throwable $e) {
+            error_log('Inventory report print error: ' . $e->getMessage());
+            $this->sendError('Error al generar el reporte', 500);
         }
     }
 }

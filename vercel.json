@@ -2,7 +2,8 @@
   "version": 2,
   "functions": {
     "api/public/index.php": {
-      "runtime": "vercel-php@0.7.1"
+      "runtime": "vercel-php@0.7.1",
+      "includeFiles": "api/migrations/**"
     }
   },
   "rewrites": [

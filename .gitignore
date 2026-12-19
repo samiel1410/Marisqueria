@@ -28,3 +28,9 @@ dist-ssr
 *.sw?
 api/service-account.json
 api/marisqueria-*.json
+api/digital-key.pem
+api/*.pem
+api/database.sqlite
+api/scratch/*.log
+api/scratch/web_tokens.json
+api/public/uploads/

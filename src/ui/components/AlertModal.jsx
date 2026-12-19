@@ -25,7 +25,7 @@ export const AlertModal = ({
       case 'success': return 'bg-green-100 text-green-600';
       case 'error': return 'bg-red-100 text-red-600';
       case 'warning': return 'bg-orange-100 text-orange-600';
-      default: return 'bg-blue-100 text-blue-600';
+      default: return 'bg-primary-100 text-primary-600';
     }
   };
 

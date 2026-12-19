@@ -24,7 +24,7 @@ messaging.onBackgroundMessage((payload) => {
     const notificationTitle = payload.notification.title;
     const notificationOptions = {
       body: payload.notification.body,
-      icon: '/firebase-logo.png'
+      icon: '/favicon.png'
     };
     self.registration.showNotification(notificationTitle, notificationOptions);
   } else if (payload.data && payload.data.type) {
@@ -39,6 +39,6 @@ messaging.onBackgroundMessage((payload) => {
       body = "Ticket de venta enviado a la impresora.";
     }
 
-    self.registration.showNotification(title, { body, icon: '/firebase-logo.png' });
+    self.registration.showNotification(title, { body, icon: '/favicon.png' });
   }
 });

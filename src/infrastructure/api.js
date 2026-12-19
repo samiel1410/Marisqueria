@@ -38,13 +38,56 @@ api.interceptors.response.use((response) => response, (error) => {
   return Promise.reject(error);
 });
 
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=');
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
 // Decode JWT expiry without a library
-function getTokenExpiry(token) {
+export function getTokenExpiry(token) {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
+    const payload = JSON.parse(decodeBase64Url(token.split('.')[1]));
     return payload.exp ? payload.exp * 1000 : null; // ms
   } catch {
     return null;
+  }
+}
+
+export async function fetchAuthenticatedBlob(path) {
+  const response = await api.get(path, { responseType: 'blob' });
+  return response.data;
+}
+
+export async function downloadAuthenticatedFile(path, filename) {
+  const blob = await fetchAuthenticatedBlob(path);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function openAuthenticatedPdf(path) {
+  const newWindow = window.open('', '_blank');
+  try {
+    const blob = await fetchAuthenticatedBlob(path);
+    const url = URL.createObjectURL(blob);
+    if (newWindow) {
+      newWindow.opener = null;
+      newWindow.location.href = url;
+    } else {
+      window.location.href = url;
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) {
+    if (newWindow) newWindow.close();
+    throw error;
   }
 }
 

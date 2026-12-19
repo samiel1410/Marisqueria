@@ -395,7 +395,7 @@ function KardexModal({ open, onClose, product }) {
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         m.type==='entrada' ? 'bg-green-100 text-green-700' :
                         m.type==='salida'  ? 'bg-red-100 text-red-700' :
-                        'bg-blue-100 text-blue-700'}`}>
+                        'bg-primary-100 text-primary-700'}`}>
                         {m.type}
                       </span>
                     </td>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Search, Loader2, Package, Trash2, Save, CheckCircle2, Printer, RefreshCw, Layers, Camera, Image as ImageIcon, X } from 'lucide-react';
+import { openAuthenticatedPdf } from '../../../infrastructure/api';
 
 const PaymentModal = ({
   show,
@@ -31,7 +32,7 @@ const PaymentModal = ({
   receiptFile,
   setReceiptFile
 }) => {
-  
+
 
   if (!show) return null;
 
@@ -76,7 +77,7 @@ const PaymentModal = ({
             <div className="max-w-xl mx-auto space-y-6 animate-in slide-in-from-bottom-4">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black text-primary-900 uppercase tracking-widest">Información de Facturación</h4>
-                <button 
+                <button
                   onClick={() => {
                     setCustomer({
                       id: null,
@@ -99,7 +100,7 @@ const PaymentModal = ({
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black text-primary-600 uppercase ml-1">Cédula / RUC</label>
                     <div className="relative">
-                      <input 
+                      <input
                         type="text"
                         value={customer.identifier}
                         onChange={(e) => setCustomer({...customer, identifier: e.target.value})}
@@ -107,7 +108,7 @@ const PaymentModal = ({
                         className="w-full pl-3 pr-10 py-3 rounded-xl bg-primary-50 border border-primary-200 outline-none focus:bg-white focus:border-brand font-bold text-base text-primary-900 transition-all shadow-sm"
                         placeholder="ID..."
                       />
-                      <button 
+                      <button
                         onClick={onSearchCustomer}
                         disabled={searchingCustomer}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-primary-200 text-primary-500 hover:text-brand transition-all shadow-sm"
@@ -118,7 +119,7 @@ const PaymentModal = ({
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black text-primary-600 uppercase ml-1">Nombre Completo</label>
-                    <input 
+                    <input
                       type="text"
                       value={customer.name}
                       onChange={(e) => setCustomer({...customer, name: e.target.value})}
@@ -131,7 +132,7 @@ const PaymentModal = ({
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black text-primary-600 uppercase ml-1">Teléfono</label>
-                    <input 
+                    <input
                       type="text"
                       value={customer.phone}
                       onChange={(e) => setCustomer({...customer, phone: e.target.value})}
@@ -140,7 +141,7 @@ const PaymentModal = ({
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[10px] font-black text-primary-600 uppercase ml-1">Email</label>
-                    <input 
+                    <input
                       type="email"
                       value={customer.email}
                       onChange={(e) => setCustomer({...customer, email: e.target.value})}
@@ -151,7 +152,7 @@ const PaymentModal = ({
 
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-black text-primary-600 uppercase ml-1">Dirección</label>
-                  <input 
+                  <input
                     type="text"
                     value={customer.address}
                     onChange={(e) => setCustomer({...customer, address: e.target.value})}
@@ -174,8 +175,8 @@ const PaymentModal = ({
                     key={method.id}
                     onClick={() => setPaymentMethod(method.id)}
                     className={`p-5 rounded-[1.5rem] border-2 flex flex-col items-center gap-2 transition-all ${
-                      paymentMethod === method.id 
-                        ? 'bg-brand/10 border-brand text-brand shadow-lg scale-[1.02]' 
+                      paymentMethod === method.id
+                        ? 'bg-brand/10 border-brand text-brand shadow-lg scale-[1.02]'
                         : 'bg-white border-primary-100 text-primary-500 hover:border-primary-300 hover:bg-primary-50/50'
                     }`}
                   >
@@ -197,7 +198,7 @@ const PaymentModal = ({
                     <label className="text-xs font-black text-primary-700 uppercase tracking-widest ml-1">Monto Recibido</label>
                     <div className="relative">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-primary-400">$</span>
-                      <input 
+                      <input
                         type="number"
                         value={amountReceived}
                         onChange={(e) => setAmountReceived(e.target.value)}
@@ -226,7 +227,7 @@ const PaymentModal = ({
                       <label className="text-xs font-black text-primary-700 uppercase ml-1">Efectivo</label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-primary-400">$</span>
-                        <input 
+                        <input
                           type="number"
                           value={mixedCash}
                           onChange={(e) => {
@@ -244,7 +245,7 @@ const PaymentModal = ({
                       <label className="text-xs font-black text-primary-700 uppercase ml-1">Transferencia</label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-primary-400">$</span>
-                        <input 
+                        <input
                           type="number"
                           value={mixedTransfer}
                           onChange={(e) => {
@@ -259,7 +260,7 @@ const PaymentModal = ({
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-3">
                     <h4 className="text-xs font-black text-primary-900 uppercase tracking-widest ml-1">Cuenta para la Transferencia</h4>
                     <div className="grid grid-cols-2 gap-3">
@@ -268,18 +269,18 @@ const PaymentModal = ({
                           key={bank.id}
                           onClick={() => setSelectedBankId(bank.id)}
                           className={`p-3 rounded-xl border-2 flex items-center gap-3 text-left transition-all ${
-                            selectedBankId === bank.id 
-                              ? 'bg-blue-50 border-blue-500 shadow-md scale-[1.01]' 
+                            selectedBankId === bank.id
+                              ? 'bg-primary-50 border-primary-500 shadow-md scale-[1.01]'
                               : 'bg-white border-primary-200 text-primary-600 hover:border-primary-400 hover:bg-primary-50'
                           }`}
                         >
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
-                            selectedBankId === bank.id ? 'bg-blue-600 text-white' : 'bg-primary-100 text-primary-500'
+                            selectedBankId === bank.id ? 'bg-primary-600 text-white' : 'bg-primary-100 text-primary-500'
                           }`}>
                             <Package size={16} />
                           </div>
                           <div className="min-w-0">
-                            <p className={`font-black text-xs uppercase truncate ${selectedBankId === bank.id ? 'text-blue-900' : 'text-primary-900'}`}>
+                            <p className={`font-black text-xs uppercase truncate ${selectedBankId === bank.id ? 'text-primary-900' : 'text-primary-900'}`}>
                               {bank.bank_name}
                             </p>
                           </div>
@@ -299,21 +300,21 @@ const PaymentModal = ({
                         key={bank.id}
                         onClick={() => setSelectedBankId(bank.id)}
                         className={`p-4 rounded-xl border-2 flex items-center gap-3 text-left transition-all ${
-                          selectedBankId === bank.id 
-                            ? 'bg-blue-50 border-blue-500 shadow-lg scale-[1.02]' 
+                          selectedBankId === bank.id
+                            ? 'bg-primary-50 border-primary-500 shadow-lg scale-[1.02]'
                             : 'bg-white border-primary-200 text-primary-600 hover:border-primary-400 hover:bg-primary-50'
                         }`}
                       >
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ${
-                          selectedBankId === bank.id ? 'bg-blue-600 text-white' : 'bg-primary-100 text-primary-500'
+                          selectedBankId === bank.id ? 'bg-primary-600 text-white' : 'bg-primary-100 text-primary-500'
                         }`}>
                           <Package size={20} />
                         </div>
                         <div className="min-w-0">
-                          <p className={`font-black text-sm uppercase truncate ${selectedBankId === bank.id ? 'text-blue-900' : 'text-primary-900'}`}>
+                          <p className={`font-black text-sm uppercase truncate ${selectedBankId === bank.id ? 'text-primary-900' : 'text-primary-900'}`}>
                             {bank.bank_name}
                           </p>
-                          <p className={`text-[10px] font-bold uppercase mt-0.5 ${selectedBankId === bank.id ? 'text-blue-700/70' : 'text-primary-500'}`}>
+                          <p className={`text-[10px] font-bold uppercase mt-0.5 ${selectedBankId === bank.id ? 'text-primary-700/70' : 'text-primary-500'}`}>
                             {bank.account_number}
                           </p>
                         </div>
@@ -337,21 +338,21 @@ const PaymentModal = ({
                       <label className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-200 rounded-2xl bg-primary-50/50 hover:bg-primary-50 hover:border-brand transition-all cursor-pointer group">
                         <ImageIcon className="text-primary-300 group-hover:text-brand transition-colors mb-2" size={32} />
                         <span className="text-[10px] font-black uppercase text-primary-400 group-hover:text-brand transition-colors">Adjuntar Imagen</span>
-                        <input 
-                          type="file" 
-                          className="hidden" 
+                        <input
+                          type="file"
+                          className="hidden"
                           accept="image/*"
                           onChange={(e) => setReceiptFile(e.target.files[0])}
                         />
                       </label>
                     ) : (
                       <div className="flex-1 relative rounded-2xl overflow-hidden border-2 border-brand bg-primary-50 h-32">
-                        <img 
-                          src={URL.createObjectURL(receiptFile)} 
-                          alt="Comprobante" 
+                        <img
+                          src={URL.createObjectURL(receiptFile)}
+                          alt="Comprobante"
                           className="w-full h-full object-contain"
                         />
-                        <button 
+                        <button
                           onClick={() => setReceiptFile(null)}
                           className="absolute top-2 right-2 w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-red-600 transition-all"
                         >
@@ -376,14 +377,23 @@ const PaymentModal = ({
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <button 
-                  onClick={() => window.open(`${import.meta.env.VITE_API_URL}/orders/print?order_id=${lastOrderId}`, '_blank')}
-                  className="p-5 bg-primary-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg"
+                <button
+                  onClick={async () => {
+                    if (!lastOrderId) return;
+                    try {
+                      await openAuthenticatedPdf(`/orders/print?order_id=${lastOrderId}&view=1`);
+                    } catch (error) {
+                      console.error('Error al abrir comprobante:', error);
+                      alert('No se pudo abrir el comprobante.');
+                    }
+                  }}
+                  disabled={!lastOrderId}
+                  className="p-5 bg-primary-900 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
                 >
                   <Printer size={18} />
                   Imprimir
                 </button>
-                <button 
+                <button
                   onClick={onReset}
                   className="p-5 bg-white border-2 border-primary-200 text-primary-900 rounded-2xl font-black uppercase text-xs tracking-widest hover:border-brand hover:text-brand transition-all flex items-center justify-center gap-2 shadow-sm"
                 >
@@ -397,13 +407,13 @@ const PaymentModal = ({
 
         {step < 2 && (
           <div className="p-6 bg-primary-50 border-t border-primary-100 flex gap-4">
-            <button 
+            <button
               onClick={() => step === 0 ? onClose() : setStep(0)}
               className="px-10 py-4 bg-white border-2 border-primary-300 text-primary-700 font-black uppercase text-xs tracking-widest rounded-xl hover:bg-primary-100 transition-all active:scale-95 shadow-sm"
             >
               {step === 0 ? 'Cancelar' : 'Anterior'}
             </button>
-            <button 
+            <button
               onClick={() => {
                 if (step === 0) setStep(1);
                 else onSubmit();

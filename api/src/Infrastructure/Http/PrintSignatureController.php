@@ -24,8 +24,23 @@ class PrintSignatureController {
             exit;
         }
 
-        $keyPath = __DIR__ . '/../../../digital-key.pem';
-        $privateKey = file_get_contents($keyPath);
+        $privateKey = getenv('QZ_PRIVATE_KEY') ?: ($_ENV['QZ_PRIVATE_KEY'] ?? '');
+        if ($privateKey === '') {
+            $keyPath = getenv('QZ_PRIVATE_KEY_PATH') ?: ($_ENV['QZ_PRIVATE_KEY_PATH'] ?? __DIR__ . '/../../../digital-key.pem');
+            if (is_readable($keyPath)) {
+                $privateKey = file_get_contents($keyPath);
+            }
+        }
+        if ($privateKey) {
+            $privateKey = str_replace("\\n", "\n", $privateKey);
+        }
+        if (!$privateKey) {
+            error_log('QZ signing key is not configured');
+            http_response_code(503);
+            echo "Signing service unavailable";
+            exit;
+        }
+
         $signature = '';
         
         // Use SHA1 for maximum compatibility with QZ Tray on Windows/Java
@@ -34,8 +49,9 @@ class PrintSignatureController {
             echo base64_encode($signature);
             exit;
         } else {
+            error_log('QZ signing failed: ' . openssl_error_string());
             http_response_code(500);
-            echo "Signing failed: " . openssl_error_string();
+            echo "Signing failed";
             exit;
         }
     }
@@ -44,10 +60,16 @@ class PrintSignatureController {
      * Returns the public certificate for QZ Tray.
      */
     public function certificate(): void {
-        $certPath = __DIR__ . '/../../../digital-certificate.txt';
-        if (file_exists($certPath)) {
+        $certificate = getenv('QZ_CERTIFICATE') ?: ($_ENV['QZ_CERTIFICATE'] ?? '');
+        if ($certificate === '') {
+            $certPath = getenv('QZ_CERTIFICATE_PATH') ?: ($_ENV['QZ_CERTIFICATE_PATH'] ?? __DIR__ . '/../../../digital-certificate.txt');
+            if (is_readable($certPath)) {
+                $certificate = file_get_contents($certPath);
+            }
+        }
+        if ($certificate) {
             header('Content-Type: text/plain');
-            echo file_get_contents($certPath);
+            echo $certificate;
         } else {
             http_response_code(404);
             echo "Certificate not found";

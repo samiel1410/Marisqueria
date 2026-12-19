@@ -1,5 +1,3 @@
-USE marisqueria;
-
 -- 1) Crear tabla de sucursales
 CREATE TABLE IF NOT EXISTS branches (
     id INT AUTO_INCREMENT PRIMARY KEY,

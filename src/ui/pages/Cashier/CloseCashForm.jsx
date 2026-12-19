@@ -153,7 +153,7 @@ export default function CloseCashForm({ register, expectedTotal, onClose, onClos
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Efectivo Ingresado</p>
                 <p className="text-4xl font-bold text-brand">${total.toFixed(2)}</p>
               </div>
-              <div className={`pt-4 border-t border-slate-200 ${Math.abs(difference) < 0.01 ? 'text-green-600' : difference > 0 ? 'text-blue-600' : 'text-red-600'}`}>
+              <div className={`pt-4 border-t border-slate-200 ${Math.abs(difference) < 0.01 ? 'text-green-600' : difference > 0 ? 'text-primary-600' : 'text-red-600'}`}>
                 <p className="text-xs font-bold uppercase tracking-wider mb-0.5">{Math.abs(difference) < 0.01 ? 'Cuadre Perfecto' : difference > 0 ? 'Sobrante' : 'Faltante'}</p>
                 <p className="text-2xl font-bold">${Math.abs(difference).toFixed(2)}</p>
               </div>

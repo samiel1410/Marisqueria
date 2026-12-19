@@ -41,8 +41,8 @@ class CashRegisterController extends BaseController {
 
     // POST /cash-registers
     public function store(): void {
-        AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::checkRole(['admin']);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         
         $db = Database::getConnection();
         
@@ -63,8 +63,8 @@ class CashRegisterController extends BaseController {
 
     // POST /cash-registers/update
     public function update(): void {
-        AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::checkRole(['admin']);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id   = $data['id'] ?? null;
         $name = trim($data['name'] ?? '');
         if (!$id || !$name) { $this->sendError('ID and name required', 400); return; }
@@ -77,8 +77,8 @@ class CashRegisterController extends BaseController {
 
     // POST /cash-registers/delete
     public function delete(): void {
-        AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::checkRole(['admin']);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         if (!$id) { $this->sendError('ID required', 400); return; }
         $db = Database::getConnection();

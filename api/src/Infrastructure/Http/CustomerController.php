@@ -32,7 +32,7 @@ class CustomerController {
 
     public function store(): void {
         AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
 
         if (empty($data['identification']) || empty($data['name'])) {
             http_response_code(400);
@@ -75,8 +75,10 @@ class CustomerController {
     public function index(): void {
         AuthMiddleware::handle();
         $search = $_GET['search'] ?? null;
-        $page = (int)($_GET['page'] ?? 1);
+        $page = max(1, (int)($_GET['page'] ?? 1));
         $limit = (int)($_GET['limit'] ?? 50);
+        if ($limit < 1) $limit = 50;
+        if ($limit > 200) $limit = 200;
         $offset = ($page - 1) * $limit;
 
         $db = Database::getConnection();

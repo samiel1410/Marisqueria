@@ -32,9 +32,9 @@ class TableController {
     }
     
     public function store(): void {
-        AuthMiddleware::handle(); // Protect route
+        AuthMiddleware::checkRole(['admin']);
         
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         if (empty($data['number'])) {
             http_response_code(400);
             echo json_encode(['error' => 'Table number is required']);
@@ -66,6 +66,8 @@ class TableController {
                         ['pos_y', "ALTER TABLE restaurant_tables ADD COLUMN pos_y INT DEFAULT 0"],
                         ['width', "ALTER TABLE restaurant_tables ADD COLUMN width INT DEFAULT 1"],
                         ['height', "ALTER TABLE restaurant_tables ADD COLUMN height INT DEFAULT 1"],
+                        ['shape', "ALTER TABLE restaurant_tables ADD COLUMN shape ENUM('square','rectangle','circle') DEFAULT 'square'"],
+                        ['seats', "ALTER TABLE restaurant_tables ADD COLUMN seats INT DEFAULT 4"],
                     ];
                     foreach ($cols as [$col, $sql]) {
                         $checkStmt->execute([$col]);
@@ -75,36 +77,45 @@ class TableController {
                         }
                     }
                 } catch (\PDOException $inner) {
+                    error_log('Table schema migration failed: ' . $inner->getMessage());
                     http_response_code(500);
-                    echo json_encode(['error' => 'Migration failed: ' . $inner->getMessage()]);
+                    echo json_encode(['error' => 'No se pudo crear la mesa']);
                     return;
                 }
 
                 // Retry insert once
                 try {
                     $stmt = $db->prepare($insertSql);
-                    $stmt->execute([$data['number'], $posX, $posY, $width, $height]);
+                    $stmt->execute([$data['number'], $posX, $posY, $width, $height, $shape, $seats]);
                     http_response_code(201);
                     echo json_encode(['message' => 'Table created', 'id' => $db->lastInsertId()]);
                     return;
                 } catch (\PDOException $e2) {
+                    error_log('Table retry insert failed: ' . $e2->getMessage());
                     http_response_code(400);
-                    echo json_encode(['error' => 'Could not create table after migration: ' . $e2->getMessage()]);
+                    echo json_encode(['error' => 'No se pudo crear la mesa']);
                     return;
                 }
             }
 
             http_response_code(400);
-            echo json_encode(['error' => 'Could not create table. Maybe number already exists.']);
+            echo json_encode(['error' => 'No se pudo crear la mesa. El número puede estar duplicado.']);
         }
     }
 
     public function delete(): void {
-        AuthMiddleware::handle();
-        $data = json_decode(file_get_contents('php://input'), true);
+        AuthMiddleware::checkRole(['admin']);
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $id = $data['id'] ?? null;
         if (!$id) { http_response_code(400); echo json_encode(['error' => 'ID required']); return; }
         $db = Database::getConnection();
+        $stmtActive = $db->prepare("SELECT COUNT(*) FROM orders WHERE table_id = ? AND status NOT IN ('cobrado', 'cancelado')");
+        $stmtActive->execute([$id]);
+        if ((int)$stmtActive->fetchColumn() > 0) {
+            http_response_code(400);
+            echo json_encode(['error' => 'No se puede eliminar una mesa con pedidos activos']);
+            return;
+        }
         $db->prepare("DELETE FROM restaurant_tables WHERE id=?")->execute([$id]);
         echo json_encode(['message' => 'Table deleted']);
     }
@@ -136,7 +147,8 @@ class TableController {
             }
             $this->sendSuccess([], 'Positions updated');
         } catch (\PDOException $e) {
-            $this->sendError('Error updating positions: ' . $e->getMessage(), 500);
+            error_log('Table positions update error: ' . $e->getMessage());
+            $this->sendError('Error al actualizar las posiciones', 500);
         }
     }
 }

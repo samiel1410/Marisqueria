@@ -424,6 +424,7 @@ export default function POSPage() {
         onSubmit={() => handleSubmit(false)}
         onReset={resetPOS}
         saving={saving}
+        lastOrderId={lastOrderId}
         lastOrderNumber={lastOrderNumber}
         getImageUrl={getImageUrl}
         receiptFile={receiptFile}
