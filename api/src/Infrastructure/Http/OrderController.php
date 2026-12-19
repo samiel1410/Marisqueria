@@ -1229,7 +1229,7 @@ class OrderController extends BaseController
     public function getTransfers(): void
     {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             http_response_code(403);
             echo json_encode(['error' => 'Unauthorized']);
             return;

@@ -7,6 +7,16 @@ use Firebase\JWT\Key;
 use Exception;
 
 class AuthMiddleware {
+    public const ADMIN_ROLES = ['admin', 'superadmin'];
+
+    public static function isAdmin(?object $user): bool {
+        return in_array($user->role ?? '', self::ADMIN_ROLES, true);
+    }
+
+    public static function isSuperAdmin(?object $user): bool {
+        return ($user->role ?? '') === 'superadmin';
+    }
+
     public static function getSecret(): string {
         $secret = getenv('JWT_SECRET');
         if ($secret === false || $secret === '') {
@@ -59,7 +69,8 @@ class AuthMiddleware {
     }
     public static function checkRole(array $allowedRoles): object {
         $user = self::handle();
-        if (!in_array($user->role ?? '', $allowedRoles, true)) {
+        $role = $user->role ?? '';
+        if ($role !== 'superadmin' && !in_array($role, $allowedRoles, true)) {
             http_response_code(403);
             echo json_encode(['error' => 'Permission denied']);
             exit;

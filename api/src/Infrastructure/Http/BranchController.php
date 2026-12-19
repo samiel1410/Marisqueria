@@ -34,7 +34,7 @@ class BranchController extends BaseController {
     public function store(): void {
         $user = AuthMiddleware::handle();
         // Only admins can create branches — allow if role is admin
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -57,7 +57,7 @@ class BranchController extends BaseController {
 
     public function update(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -80,7 +80,7 @@ class BranchController extends BaseController {
 
     public function delete(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }

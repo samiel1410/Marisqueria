@@ -1,0 +1,2 @@
+-- Executed by App\Infrastructure\Persistence\Migrator::runMigration014.
+-- Adds the superadmin role and seeds the initial superadmin user.

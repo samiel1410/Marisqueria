@@ -8,7 +8,7 @@ class UserController extends BaseController {
     public function index(): void {
         $user = AuthMiddleware::handle();
         // Only admins can list users
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -21,7 +21,7 @@ class UserController extends BaseController {
 
     public function show(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -43,7 +43,7 @@ class UserController extends BaseController {
 
     public function store(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -60,7 +60,7 @@ class UserController extends BaseController {
         }
 
         // Validate role
-        $allowedRoles = ['admin','empleado','cajero','mesero','cocina'];
+        $allowedRoles = $this->allowedRolesFor($user);
         if (!in_array($role, $allowedRoles)) {
             $this->sendError('Invalid role', 400);
             return;
@@ -96,7 +96,7 @@ class UserController extends BaseController {
 
     public function update(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -113,13 +113,29 @@ class UserController extends BaseController {
             return;
         }
 
-        $allowedRoles = ['admin','empleado','cajero','mesero','cocina'];
+        $allowedRoles = $this->allowedRolesFor($user);
         if ($role && !in_array($role, $allowedRoles)) {
             $this->sendError('Invalid role', 400);
             return;
         }
 
         $db = Database::getConnection();
+
+        $stmtTarget = $db->prepare("SELECT id, role FROM users WHERE id = ?");
+        $stmtTarget->execute([$id]);
+        $target = $stmtTarget->fetch(\PDO::FETCH_ASSOC);
+        if (!$target) {
+            $this->sendError('User not found', 404);
+            return;
+        }
+        if ($target['role'] === 'superadmin' && !AuthMiddleware::isSuperAdmin($user)) {
+            $this->sendError('No puedes modificar a un superadmin', 403);
+            return;
+        }
+        if ((int)$id === (int)$user->id && $role && $role !== 'superadmin' && AuthMiddleware::isSuperAdmin($user)) {
+            $this->sendError('No puedes cambiar tu propio rol de superadmin', 400);
+            return;
+        }
 
         if ($branch_id) {
             $stmt = $db->prepare("SELECT id FROM branches WHERE id = ?");
@@ -142,7 +158,7 @@ class UserController extends BaseController {
         $stmt = $db->prepare($sql);
         try {
             $stmt->execute($params);
-            $this->sendJson(['user' => ['id' => (int)$id, 'username' => $username, 'role' => $role, 'branch_id' => $branch_id]]);
+            $this->sendJson(['user' => ['id' => (int)$id, 'username' => $username, 'role' => $role ?? $target['role'], 'branch_id' => $branch_id]]);
         } catch (\PDOException $e) {
             error_log('User update error: ' . $e->getMessage());
             if ($e->getCode() === '23000') {
@@ -155,7 +171,7 @@ class UserController extends BaseController {
 
     public function delete(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
@@ -170,6 +186,17 @@ class UserController extends BaseController {
             return;
         }
         $db = Database::getConnection();
+        $stmtTarget = $db->prepare("SELECT id, role FROM users WHERE id = ?");
+        $stmtTarget->execute([$id]);
+        $target = $stmtTarget->fetch(\PDO::FETCH_ASSOC);
+        if (!$target) {
+            $this->sendError('User not found', 404);
+            return;
+        }
+        if ($target['role'] === 'superadmin' && !AuthMiddleware::isSuperAdmin($user)) {
+            $this->sendError('No puedes eliminar a un superadmin', 403);
+            return;
+        }
         try {
             $stmt = $db->prepare("DELETE FROM users WHERE id = ?");
             $stmt->execute([$id]);
@@ -178,5 +205,13 @@ class UserController extends BaseController {
             error_log('User delete error: ' . $e->getMessage());
             $this->sendError('No se puede eliminar el usuario porque tiene registros asociados', 409);
         }
+    }
+
+    private function allowedRolesFor(object $user): array {
+        $roles = ['admin', 'empleado', 'cajero', 'mesero', 'cocina'];
+        if (AuthMiddleware::isSuperAdmin($user)) {
+            array_unshift($roles, 'superadmin');
+        }
+        return $roles;
     }
 }

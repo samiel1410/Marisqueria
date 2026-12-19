@@ -5,9 +5,13 @@ import { Input, Select, } from '../components/Input';
 import UsersTable from '../components/UsersTable';
 import LoadingMask from '../components/LoadingMask';
 
-const Roles = ['admin','empleado','cajero','mesero','cocina'];
+const Roles = ['superadmin','admin','empleado','cajero','mesero','cocina'];
 
 const UsersPage = () => {
+  const currentUser = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; }
+  })();
+  const assignableRoles = currentUser?.role === 'superadmin' ? Roles : Roles.filter(r => r !== 'superadmin');
   const [users, setUsers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [search, setSearch] = useState('');
@@ -104,7 +108,7 @@ const UsersPage = () => {
               <Select
                 value={form.role}
                 onChange={(e) => setForm({...form, role: e.target.value})}
-                options={Roles.map(r => ({ value: r, label: r }))}
+                options={assignableRoles.map(r => ({ value: r, label: r }))}
               />
             </div>
             <div>

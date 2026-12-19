@@ -20,7 +20,7 @@ const Layout = () => {
     } catch { return null; }
   }, []);
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = ['admin', 'superadmin'].includes(currentUser?.role);
 
   // Keep inventory submenu open if we're on any /inventory route
   const [inventoryOpen, setInventoryOpen] = useState(

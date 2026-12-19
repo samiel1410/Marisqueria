@@ -9,6 +9,9 @@ use Throwable;
 
 class Migrator
 {
+    private const DEFAULT_SUPERADMIN_USERNAME = 'superadmin';
+    private const DEFAULT_SUPERADMIN_PASSWORD_HASH = '$2y$12$AYY9IJrUWVcLQm8oUriCI.MN2PA1z1YvZZ1R1HKaEXhUnKK8xzNJK';
+
     public static function getMigrationsDir(): string
     {
         return dirname(__DIR__, 3) . '/migrations';
@@ -152,6 +155,9 @@ class Migrator
                 break;
             case '013_schema_consistency.sql':
                 self::runMigration013($db);
+                break;
+            case '014_superadmin_role.sql':
+                self::runMigration014($db);
                 break;
             default:
                 self::runSqlFile($db, $file);
@@ -365,6 +371,42 @@ class Migrator
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             processed_at TIMESTAMP NULL
         )");
+    }
+
+    private static function runMigration014(PDO $db): void
+    {
+        $db->exec("ALTER TABLE users MODIFY COLUMN role ENUM('superadmin', 'admin', 'empleado', 'cajero', 'mesero', 'cocina') NOT NULL DEFAULT 'empleado'");
+
+        $username = getenv('SUPERADMIN_USERNAME');
+        if ($username === false || trim((string)$username) === '') {
+            $username = $_ENV['SUPERADMIN_USERNAME'] ?? self::DEFAULT_SUPERADMIN_USERNAME;
+        }
+        $username = trim((string)$username) ?: self::DEFAULT_SUPERADMIN_USERNAME;
+
+        $envPassword = getenv('SUPERADMIN_PASSWORD');
+        if ($envPassword === false || $envPassword === '') {
+            $envPassword = $_ENV['SUPERADMIN_PASSWORD'] ?? '';
+        }
+
+        $stmt = $db->prepare("SELECT id FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        $existingId = $stmt->fetchColumn();
+
+        if ($existingId) {
+            $db->prepare("UPDATE users SET role = 'superadmin' WHERE id = ?")->execute([$existingId]);
+            if (is_string($envPassword) && $envPassword !== '') {
+                $db->prepare("UPDATE users SET password = ? WHERE id = ?")
+                    ->execute([password_hash($envPassword, PASSWORD_BCRYPT), $existingId]);
+            }
+            return;
+        }
+
+        $hash = (is_string($envPassword) && $envPassword !== '')
+            ? password_hash($envPassword, PASSWORD_BCRYPT)
+            : self::DEFAULT_SUPERADMIN_PASSWORD_HASH;
+
+        $db->prepare("INSERT INTO users (username, password, role, branch_id) VALUES (?, ?, 'superadmin', NULL)")
+            ->execute([$username, $hash]);
     }
 
     private static function columnExists(PDO $db, string $table, string $column): bool

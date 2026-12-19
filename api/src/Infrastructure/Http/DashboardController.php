@@ -12,7 +12,7 @@ class DashboardController extends BaseController {
         $db = Database::getConnection();
         $branchFilter = '';
         $params = [];
-        if (isset($user->role) && $user->role !== 'admin') {
+        if (isset($user->role) && !AuthMiddleware::isAdmin($user)) {
             // Filter results to the user's branch
             $branchFilter = ' AND u.branch_id = ? ';
             $params[] = $user->branch_id ?? null;

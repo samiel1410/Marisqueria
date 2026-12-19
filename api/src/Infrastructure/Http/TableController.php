@@ -122,7 +122,7 @@ class TableController {
 
     public function updatePositions(): void {
         $user = AuthMiddleware::handle();
-        if ($user->role !== 'admin') {
+        if (!AuthMiddleware::isAdmin($user)) {
             $this->sendError('Permission denied', 403);
             return;
         }
