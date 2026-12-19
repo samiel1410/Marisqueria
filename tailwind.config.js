@@ -49,7 +49,28 @@ export default {
           DEFAULT: '#f5820b', // Naranja del sol y del 593
           dark: '#d95f05',
         },
-        success: '#58a00c', // Verde de la palmera
+        success: {
+          50: '#f4fbe9',
+          100: '#e6f6cf',
+          200: '#cceca1',
+          300: '#aade68',
+          400: '#86c93a',
+          500: '#58a00c', // Verde de la palmera
+          600: '#47830b',
+          700: '#38670c',
+          800: '#2e520f',
+          900: '#264510',
+          DEFAULT: '#58a00c',
+          dark: '#47830b',
+        },
+        sun: {
+          100: '#fff6d6',
+          200: '#ffe89a',
+          300: '#f9cd14', // Amarillo del sol
+          400: '#f7b500',
+          500: '#f79e0a',
+          DEFAULT: '#f9cd14',
+        },
         warning: '#f79e0a',
         danger: '#ef4444',
       },

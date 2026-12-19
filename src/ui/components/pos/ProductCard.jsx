@@ -29,7 +29,7 @@ const ProductCard = ({ product, isTakeawayMode, getImageUrl, onAddToCart }) => {
         <div className="absolute top-1.5 right-1.5 bg-white shadow-md px-2 py-1 rounded-lg border border-primary-50 flex flex-col items-end">
           <span className="text-xs font-black text-brand">${finalPrice.toFixed(2)}</span>
           {surcharge > 0 && (
-            <span className="text-[7px] font-black text-orange-500 uppercase leading-none">+ LLEVAR</span>
+            <span className="text-[7px] font-black text-accent-500 uppercase leading-none">+ LLEVAR</span>
           )}
         </div>
       </div>

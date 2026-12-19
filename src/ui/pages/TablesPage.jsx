@@ -8,26 +8,26 @@ const GRID  = 20;   // snap grid
 const PAD   = 28;   // space for chairs around table
 
 const STATUS = {
-  disponible: { 
-    bg: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)', 
-    border: '#16a34a', 
-    text: '#fff', 
+  disponible: {
+    bg: 'linear-gradient(135deg, #58a00c 0%, #38670c 100%)',
+    border: '#38670c',
+    text: '#fff',
     label: 'Disponible',
-    glow: 'rgba(34, 197, 94, 0.4)'
+    glow: 'rgba(88, 160, 12, 0.4)'
   },
-  ocupada: { 
-    bg: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', 
-    border: '#ea580c', 
-    text: '#fff', 
+  ocupada: {
+    bg: 'linear-gradient(135deg, #f5820b 0%, #d95f05 100%)',
+    border: '#d95f05',
+    text: '#fff',
     label: 'Ocupada',
-    glow: 'rgba(249, 115, 22, 0.4)'
+    glow: 'rgba(245, 130, 11, 0.4)'
   },
-  reservada: { 
-    bg: 'linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%)', 
-    border: '#7c3aed', 
-    text: '#fff', 
+  reservada: {
+    bg: 'linear-gradient(135deg, #0ca1db 0%, #0879b8 100%)',
+    border: '#0879b8',
+    text: '#fff',
     label: 'Reservada',
-    glow: 'rgba(167, 139, 250, 0.4)'
+    glow: 'rgba(12, 161, 219, 0.4)'
   },
 };
 
@@ -41,7 +41,7 @@ function ChairDots({ shape, w, h, seats }) {
     height: 14,
     borderRadius: 4,
     background: '#fff',
-    border: '2px solid #cbd5e1',
+    border: '2px solid #c3ddf3',
     boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
     transition: 'all 0.3s ease',
   };
@@ -113,7 +113,7 @@ function TableCard({ table, selected, editMode, onPointerDown, onClick, onEdit, 
       </div>
 
       {/* Table body */}
-      <div 
+      <div
         className="glass border-2"
         style={{
           position: 'absolute',
@@ -139,10 +139,10 @@ function TableCard({ table, selected, editMode, onPointerDown, onClick, onEdit, 
         <span style={{ color: c.text, fontSize: w > 100 ? 28 : 22, fontWeight: 800, textShadow: '0 2px 4px rgba(0,0,0,0.2)' }}>
           {table.number}
         </span>
-        <div style={{ 
-          background: 'rgba(0,0,0,0.1)', 
-          padding: '2px 8px', 
-          borderRadius: '20px', 
+        <div style={{
+          background: 'rgba(0,0,0,0.1)',
+          padding: '2px 8px',
+          borderRadius: '20px',
           marginTop: 4,
           display: 'flex',
           alignItems: 'center',
@@ -226,7 +226,7 @@ function TableModal({ open, onClose, onSaved, editing }) {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Preview Section */}
-          <div className="relative flex justify-center items-center bg-primary-900 rounded-2xl py-8 overflow-hidden" style={{ 
+          <div className="relative flex justify-center items-center bg-primary-900 rounded-2xl py-8 overflow-hidden" style={{
             backgroundImage: 'radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0)',
             backgroundSize: '24px 24px'
           }}>
@@ -499,11 +499,11 @@ export default function TablesPage() {
             </div>
           ))}
         </div>
-        
+
         {editMode && (
-          <div className="flex items-center gap-3 px-4 py-2 bg-amber-50 rounded-xl border border-amber-100 animate-pulse-soft">
+          <div className="flex items-center gap-3 px-4 py-2 bg-accent-50 rounded-xl border border-accent-100 animate-pulse-soft">
             <span className="text-lg">📍</span>
-            <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">
+            <span className="text-xs font-bold text-accent-700 uppercase tracking-wide">
               Modo Edición: Arrastra las mesas para organizar el salón
             </span>
           </div>
@@ -591,7 +591,7 @@ export default function TablesPage() {
               </div>
             )}
           </div>
-          
+
           {/* Inner Shadow Overlay for depth */}
           <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,0.4)]"/>
         </div>
@@ -605,7 +605,7 @@ export default function TablesPage() {
               <h2 className="text-xl font-black text-primary-900">Mesa {tables.find(t => t.id === selected)?.number}</h2>
               <p className="text-xs font-bold text-brand uppercase tracking-widest">Detalle de Orden Activa</p>
             </div>
-            <button 
+            <button
               onClick={() => setActiveOrder(null)}
               className="p-2 hover:bg-white rounded-full shadow-sm transition-colors"
             >
@@ -677,7 +677,7 @@ export default function TablesPage() {
           </div>
 
           <div className="p-6 bg-primary-50/50 border-t border-primary-100">
-            <button 
+            <button
               onClick={() => window.location.href = `/orders/${activeOrder?.id}`}
               className="btn btn-brand w-full shadow-lg shadow-brand/20"
               disabled={!activeOrder}
@@ -690,7 +690,7 @@ export default function TablesPage() {
 
       {/* Overlay backdrop when drawer is open */}
       {(activeOrder || loadingOrder) && (
-        <div 
+        <div
           className="fixed inset-0 bg-primary-900/20 backdrop-blur-[2px] z-[55] animate-fade-in"
           onClick={() => setActiveOrder(null)}
         />

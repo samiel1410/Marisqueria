@@ -212,7 +212,7 @@ const PaymentModal = ({
                   <div className="flex-1">
                     <span className="text-xs font-black text-primary-700 uppercase tracking-widest block mb-1">Cambio</span>
                     <div className={`text-5xl font-black tracking-tighter transition-all ${
-                      amountReceived && parseFloat(amountReceived) >= total ? 'text-emerald-600 drop-shadow-sm' : 'text-primary-300'
+                      amountReceived && parseFloat(amountReceived) >= total ? 'text-success-600 drop-shadow-sm' : 'text-primary-300'
                     }`}>
                       ${(amountReceived && parseFloat(amountReceived) > total ? (parseFloat(amountReceived) - total) : 0).toFixed(2)}
                     </div>
@@ -368,7 +368,7 @@ const PaymentModal = ({
 
           {step === 2 && (
             <div className="max-w-md mx-auto py-8 text-center space-y-6 animate-in zoom-in-95">
-              <div className="w-20 h-20 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto shadow-xl shadow-emerald-500/30">
+              <div className="w-20 h-20 bg-success-500 text-white rounded-full flex items-center justify-center mx-auto shadow-xl shadow-success-500/30">
                 <CheckCircle2 size={40} />
               </div>
               <div>

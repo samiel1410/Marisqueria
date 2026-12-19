@@ -3,8 +3,8 @@ import React from 'react';
 const variants = {
   default: 'bg-primary-100 text-primary-700',
   brand: 'bg-brand/10 text-brand',
-  success: 'bg-green-100 text-green-700',
-  warning: 'bg-amber-100 text-amber-700',
+  success: 'bg-success-100 text-success-700',
+  warning: 'bg-accent-100 text-accent-700',
   danger: 'bg-red-100 text-red-700',
   outline: 'bg-transparent border-2 border-primary-200 text-primary-600',
 };

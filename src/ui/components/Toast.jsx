@@ -18,7 +18,7 @@ export const ToastProvider = ({ children }) => {
       {children}
       <div className="fixed top-6 right-6 z-60 flex flex-col gap-3">
         {toasts.map(t => (
-          <div key={t.id} className={`px-4 py-2 rounded shadow-md text-sm text-white ${t.type === 'success' ? 'bg-green-500' : t.type === 'error' ? 'bg-red-500' : 'bg-primary-900'}`}>
+          <div key={t.id} className={`px-4 py-2 rounded shadow-md text-sm text-white ${t.type === 'success' ? 'bg-success-500' : t.type === 'error' ? 'bg-red-500' : 'bg-primary-900'}`}>
             {t.message}
           </div>
         ))}

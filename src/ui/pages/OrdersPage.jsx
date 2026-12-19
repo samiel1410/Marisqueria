@@ -167,7 +167,7 @@ const OrdersPage = () => {
       render: (o) => {
         const balance = parseFloat(o.total) - parseFloat(o.total_paid || 0);
         return (
-          <span className={`font-black ${balance > 0.01 ? 'text-danger animate-pulse' : 'text-slate-300'}`}>
+          <span className={`font-black ${balance > 0.01 ? 'text-danger animate-pulse' : 'text-primary-300'}`}>
             ${balance.toFixed(2)}
           </span>
         );
@@ -323,7 +323,7 @@ const OrdersPage = () => {
                         {o.status === 'cobrado' && (
                           <button 
                             onClick={() => { if(window.confirm('¿Anular el cobro de esta orden?')) updateOrderStatus(o.id, 'entregado'); setActiveMenuId(null); }}
-                            className="w-full px-4 py-2 text-left text-xs font-bold text-danger hover:bg-danger/5 flex items-center gap-2 border-t border-slate-50 mt-1 pt-3"
+                            className="w-full px-4 py-2 text-left text-xs font-bold text-danger hover:bg-danger/5 flex items-center gap-2 border-t border-primary-50 mt-1 pt-3"
                           >
                             <Undo2 size={14}/> Anular Cobro
                           </button>

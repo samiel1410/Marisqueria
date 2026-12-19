@@ -37,7 +37,7 @@ export default function SessionRow({ session, onPrint, onEdit }) {
           <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Cajero</p><p className="font-bold text-primary-900">{session.username}</p></div>
           <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Apertura</p><p className="font-bold text-primary-900">{new Date(session.opened_at.replace(' ', 'T')).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</p></div>
           <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Saldo inicial</p><p className="font-bold text-primary-900">${parseFloat(session.opening_balance||0).toFixed(2)}</p></div>
-          <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Ventas</p><p className="font-bold text-emerald-600">${parseFloat(session.total_sales||0).toFixed(2)}</p></div>
+          <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Ventas</p><p className="font-bold text-success-600">${parseFloat(session.total_sales||0).toFixed(2)}</p></div>
           <div><p className="text-[10px] font-black text-primary-400 uppercase tracking-widest">Saldo final</p><p className="font-bold text-primary-900">{session.closing_balance ? `$${parseFloat(session.closing_balance).toFixed(2)}` : '—'} <span className="text-[10px] font-normal text-primary-400 ml-1">({duration})</span></p></div>
         </div>
         <Badge variant={session.status==='open' ? 'success' : 'default'}>{session.status==='open' ? 'Abierta' : 'Cerrada'}</Badge>
@@ -71,9 +71,9 @@ export default function SessionRow({ session, onPrint, onEdit }) {
             <div className="space-y-2">
               {movements.map(m => (
                 <div key={m.id} className="flex items-center gap-3 text-sm group">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${m.type==='ingreso' ? 'bg-emerald-500' : 'bg-red-500'}`}/>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${m.type==='ingreso' ? 'bg-success-500' : 'bg-red-500'}`}/>
                   <span className="flex-1 text-primary-700 font-medium group-hover:text-primary-900 transition-colors">{m.description || 'Sin descripción'}</span>
-                  <span className={`font-black tabular-nums ${m.type==='ingreso' ? 'text-emerald-600' : 'text-red-600'}`}>
+                  <span className={`font-black tabular-nums ${m.type==='ingreso' ? 'text-success-600' : 'text-red-600'}`}>
                     {m.type==='ingreso' ? '+' : '-'}${parseFloat(m.amount).toFixed(2)}
                   </span>
                   <span className="text-primary-400 text-[11px] font-bold shrink-0">{new Date(m.created_at.replace(' ', 'T')).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span>

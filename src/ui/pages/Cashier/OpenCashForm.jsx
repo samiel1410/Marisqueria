@@ -84,7 +84,7 @@ export default function OpenCashForm({ onOpened, onBack }) {
   return (
     <div className="animate-in fade-in duration-500 relative">
       {saving && (
-        <div className="fixed inset-0 bg-slate-950/20 backdrop-blur-[2px] z-[100] flex items-center justify-center animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-primary-950/20 backdrop-blur-[2px] z-[100] flex items-center justify-center animate-in fade-in duration-300">
           <div className="bg-white p-8 rounded-[2.5rem] shadow-2xl flex flex-col items-center gap-4">
             <div className="w-12 h-12 border-4 border-brand/20 border-t-brand rounded-full animate-spin" />
             <p className="text-xs font-black text-primary-900 uppercase tracking-widest">Procesando...</p>
@@ -112,19 +112,19 @@ export default function OpenCashForm({ onOpened, onBack }) {
         <div className="lg:col-span-9 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white rounded-[1.5rem] shadow-sm border border-primary-100 overflow-hidden group/card hover:shadow-md transition-all duration-300">
-              <div className="px-6 py-4 bg-gradient-to-r from-emerald-50/50 to-white border-b border-primary-100 flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-success-50/50 to-white border-b border-primary-100 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-emerald-500/10 text-emerald-600 rounded-xl flex items-center justify-center">
+                  <div className="w-8 h-8 bg-success-500/10 text-success-600 rounded-xl flex items-center justify-center">
                     <Wallet size={16} />
                   </div>
                   <span className="text-[10px] font-black text-primary-600 uppercase tracking-[0.2em]">Billetes</span>
                 </div>
-                <span className="text-sm font-black text-emerald-600">${billsTotal.toFixed(2)}</span>
+                <span className="text-sm font-black text-success-600">${billsTotal.toFixed(2)}</span>
               </div>
               <div className="p-5 space-y-2">
                 {BILLS.map(d => (
                   <div key={d} className="flex items-center gap-3 group/item">
-                    <div className="w-14 h-9 bg-emerald-50 text-emerald-700 rounded-xl flex items-center justify-center font-black text-xs border border-emerald-100 group-hover/item:bg-emerald-100 transition-all duration-200">
+                    <div className="w-14 h-9 bg-success-50 text-success-700 rounded-xl flex items-center justify-center font-black text-xs border border-success-100 group-hover/item:bg-success-100 transition-all duration-200">
                       ${d}
                     </div>
                     <X size={10} className="text-primary-200" />
@@ -142,19 +142,19 @@ export default function OpenCashForm({ onOpened, onBack }) {
             </div>
 
             <div className="bg-white rounded-[1.5rem] shadow-sm border border-primary-100 overflow-hidden group/card hover:shadow-md transition-all duration-300">
-              <div className="px-6 py-4 bg-gradient-to-r from-amber-50/50 to-white border-b border-primary-100 flex items-center justify-between">
+              <div className="px-6 py-4 bg-gradient-to-r from-accent-50/50 to-white border-b border-primary-100 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-amber-500/10 text-amber-600 rounded-xl flex items-center justify-center">
+                  <div className="w-8 h-8 bg-accent-500/10 text-accent-600 rounded-xl flex items-center justify-center">
                     <Coins size={16} />
                   </div>
                   <span className="text-[10px] font-black text-primary-600 uppercase tracking-[0.2em]">Monedas</span>
                 </div>
-                <span className="text-sm font-black text-amber-600">${coinsTotal.toFixed(2)}</span>
+                <span className="text-sm font-black text-accent-600">${coinsTotal.toFixed(2)}</span>
               </div>
               <div className="p-5 space-y-2">
                 {COINS.map(d => (
                   <div key={d} className="flex items-center gap-3 group/item">
-                    <div className="w-14 h-9 bg-amber-50 text-amber-700 rounded-xl flex items-center justify-center font-black text-xs border border-amber-100 group-hover/item:bg-emerald-100 transition-all duration-200">
+                    <div className="w-14 h-9 bg-accent-50 text-accent-700 rounded-xl flex items-center justify-center font-black text-xs border border-accent-100 group-hover/item:bg-success-100 transition-all duration-200">
                       ${parseFloat(d).toFixed(2)}
                     </div>
                     <X size={10} className="text-primary-200" />
@@ -174,7 +174,7 @@ export default function OpenCashForm({ onOpened, onBack }) {
         </div>
 
         <div className="lg:col-span-3 space-y-4">
-          <div className="bg-slate-950 rounded-[2rem] p-8 text-white shadow-2xl shadow-primary-900/40 relative overflow-hidden group/sidebar">
+          <div className="bg-primary-950 rounded-[2rem] p-8 text-white shadow-2xl shadow-primary-900/40 relative overflow-hidden group/sidebar">
             <div className="absolute top-0 right-0 w-64 h-64 bg-brand/10 rounded-full -mr-20 -mt-20 blur-[80px] group-hover/sidebar:bg-brand/20 transition-all duration-700" />
 
             <div className="relative z-10">
@@ -187,8 +187,8 @@ export default function OpenCashForm({ onOpened, onBack }) {
               </h3>
 
               {error && (
-                <div className="bg-rose-500/20 border border-rose-500/40 text-rose-100 p-4 rounded-2xl text-[11px] font-bold flex items-start gap-3 mb-6 animate-shake shadow-lg">
-                  <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-400" />
+                <div className="bg-red-500/20 border border-red-500/40 text-red-100 p-4 rounded-2xl text-[11px] font-bold flex items-start gap-3 mb-6 animate-shake shadow-lg">
+                  <AlertCircle size={16} className="shrink-0 mt-0.5 text-red-400" />
                   <p className="leading-tight">{error}</p>
                 </div>
               )}

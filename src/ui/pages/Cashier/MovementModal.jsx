@@ -54,8 +54,8 @@ export default function MovementModal({ open, onClose, onSaved, initialData }) {
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="grid grid-cols-2 gap-3">
             {[
-              { v:'ingreso', label:'Ingreso', icon:ArrowUpRight,  cls:'text-emerald-600 bg-emerald-50 border-emerald-200' },
-              { v:'egreso',  label:'Egreso',  icon:ArrowDownLeft, cls:'text-rose-600 bg-rose-50 border-rose-200' },
+              { v:'ingreso', label:'Ingreso', icon:ArrowUpRight,  cls:'text-success-600 bg-success-50 border-success-200' },
+              { v:'egreso',  label:'Egreso',  icon:ArrowDownLeft, cls:'text-red-600 bg-red-50 border-red-200' },
             ].map(t => (
               <button key={t.v} type="button" onClick={() => setForm(f=>({...f,type:t.v}))}
                 className={`flex items-center justify-center gap-2 py-4 rounded-2xl border-2 text-[11px] font-black uppercase tracking-widest transition-all ${form.type===t.v ? t.cls : 'border-primary-100 text-primary-300 bg-white hover:border-primary-200'}`}>

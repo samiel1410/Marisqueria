@@ -91,7 +91,7 @@ const CartSidebar = ({
             <p className="text-4xl font-black text-primary-900 tracking-tighter leading-none">${total.toFixed(2)}</p>
           </div>
           <div className="text-right">
-            <span className="inline-block px-2 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[9px] font-black uppercase tracking-widest border border-emerald-100">
+            <span className="inline-block px-2 py-1 bg-success-50 text-success-700 rounded-lg text-[9px] font-black uppercase tracking-widest border border-success-100">
               Final
             </span>
           </div>

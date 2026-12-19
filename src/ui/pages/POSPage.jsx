@@ -331,14 +331,14 @@ export default function POSPage() {
                     isSelected 
                       ? 'bg-white text-brand shadow-sm border-brand' 
                       : isOccupied
-                        ? 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100'
+                        ? 'bg-accent-50 text-accent-600 border-accent-200 hover:bg-accent-100'
                         : 'bg-white text-primary-400 border-primary-100 hover:text-primary-600'
                   }`}
                 >
-                  <Table2 size={14} className={isOccupied && !isSelected ? 'text-amber-500' : ''} />
+                  <Table2 size={14} className={isOccupied && !isSelected ? 'text-accent-500' : ''} />
                   Mesa {t.number}
                   {isOccupied && !isSelected && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent-500 animate-pulse"></span>
                   )}
                 </button>
               );

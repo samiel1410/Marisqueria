@@ -58,8 +58,8 @@ export default function RegisterDetail({
           <div>
             <h2 className="text-2xl font-black text-primary-900 leading-tight">{register.name}</h2>
             <div className="flex items-center gap-2 mt-1">
-              <span className={`w-2 h-2 rounded-full ${isViewing ? 'bg-primary-300' : 'bg-emerald-500 animate-pulse'}`}/>
-              <p className={`text-sm font-bold ${isViewing ? 'text-primary-400' : 'text-emerald-600'}`}>
+              <span className={`w-2 h-2 rounded-full ${isViewing ? 'bg-primary-300' : 'bg-success-500 animate-pulse'}`}/>
+              <p className={`text-sm font-bold ${isViewing ? 'text-primary-400' : 'text-success-600'}`}>
                 {isViewing ? 'Detalles de Caja' : 'Caja abierta'} · {cashStatus?.session?.username}
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function RegisterDetail({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Saldo Inicial', value: totals.opening, icon: Wallet, color: 'text-primary-600', bg: 'bg-primary-50' },
-          { label: 'Ventas Efectivo', value: totals.sales, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'Ventas Efectivo', value: totals.sales, icon: TrendingUp, color: 'text-success-600', bg: 'bg-success-50' },
           { label: 'Movimientos', value: totals.income - totals.expense, icon: History, color: 'text-brand', bg: 'bg-brand/10' },
           { label: 'Saldo Esperado', value: expectedTotal, icon: DollarSign, color: 'text-brand', bg: 'bg-brand', dark: true },
         ].map((stat, i) => (
@@ -128,13 +128,13 @@ export default function RegisterDetail({
                   {movements.map(m => (
                     <tr key={m.id} className="hover:bg-white group transition-colors">
                       <td className="px-8 py-5">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${m.type === 'ingreso' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${m.type === 'ingreso' ? 'bg-success-100 text-success-600' : 'bg-red-100 text-red-600'}`}>
                           {m.type === 'ingreso' ? <ArrowUpRight size={12}/> : <ArrowDownLeft size={12}/>}
                           {m.type}
                         </span>
                       </td>
                       <td className="px-8 py-5 text-sm font-bold text-primary-700">{m.description || '—'}</td>
-                      <td className={`px-8 py-5 text-right text-sm font-black tabular-nums ${m.type === 'ingreso' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      <td className={`px-8 py-5 text-right text-sm font-black tabular-nums ${m.type === 'ingreso' ? 'text-success-600' : 'text-red-600'}`}>
                         {m.type === 'ingreso' ? '+' : '-'}${parseFloat(m.amount).toFixed(2)}
                       </td>
                       <td className="px-8 py-5 text-right text-xs font-bold text-primary-400">
@@ -175,7 +175,7 @@ export default function RegisterDetail({
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="font-bold text-white/40 uppercase tracking-widest">Ventas en Efectivo</span>
-                <span className="font-black tabular-nums text-emerald-400">+${totals.sales.toFixed(2)}</span>
+                <span className="font-black tabular-nums text-success-400">+${totals.sales.toFixed(2)}</span>
               </div>
               <div className="h-px bg-white/10 my-2"/>
               <div className="flex justify-between items-center text-sm">
@@ -187,7 +187,7 @@ export default function RegisterDetail({
           
           <div className="p-6 bg-white border border-primary-100 rounded-[2rem] shadow-sm">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-amber-50 text-amber-500 rounded-xl"><AlertCircle size={18}/></div>
+              <div className="p-2 bg-accent-50 text-accent-500 rounded-xl"><AlertCircle size={18}/></div>
               <h4 className="font-black text-primary-900 uppercase tracking-wider text-xs">Información</h4>
             </div>
             <p className="text-xs font-bold text-primary-400 leading-relaxed">

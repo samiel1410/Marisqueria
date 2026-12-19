@@ -164,10 +164,10 @@ const DashboardPage = () => {
                     >
                       <div className={`
                         p-3 rounded-xl
-                        ${order.status === 'cobrado' ? 'bg-green-100 text-green-600' :
+                        ${order.status === 'cobrado' ? 'bg-success-100 text-success-600' :
                           order.status === 'en cocina' ? 'bg-brand/10 text-brand' :
                           order.status === 'entregado' ? 'bg-primary-100 text-primary-600' :
-                          'bg-amber-100 text-amber-600'}
+                          'bg-accent-100 text-accent-600'}
                       `}>
                         <StatusIcon size={20} />
                       </div>
@@ -227,9 +227,9 @@ const DashboardPage = () => {
                   >
                     <div className={`
                       w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm
-                      ${index === 0 ? 'bg-amber-100 text-amber-600' :
-                        index === 1 ? 'bg-slate-200 text-slate-600' :
-                        index === 2 ? 'bg-orange-100 text-orange-600' :
+                      ${index === 0 ? 'bg-accent-100 text-accent-600' :
+                        index === 1 ? 'bg-primary-200 text-primary-600' :
+                        index === 2 ? 'bg-accent-100 text-accent-600' :
                         'bg-primary-100 text-primary-600'}
                     `}>
                       #{index + 1}
@@ -243,7 +243,7 @@ const DashboardPage = () => {
                       </p>
                     </div>
                     {product.trend > 0 && (
-                      <div className="flex items-center gap-1 text-green-500 text-sm font-semibold">
+                      <div className="flex items-center gap-1 text-success-500 text-sm font-semibold">
                         <ArrowUpRight size={16} />
                         {product.trend}%
                       </div>

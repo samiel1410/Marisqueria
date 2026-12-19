@@ -393,7 +393,7 @@ function KardexModal({ open, onClose, product }) {
                     <td className="px-3 py-2 text-primary-500">{new Date(m.created_at).toLocaleString('es-ES')}</td>
                     <td className="px-3 py-2">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        m.type==='entrada' ? 'bg-green-100 text-green-700' :
+                        m.type==='entrada' ? 'bg-success-100 text-success-700' :
                         m.type==='salida'  ? 'bg-red-100 text-red-700' :
                         'bg-primary-100 text-primary-700'}`}>
                         {m.type}
@@ -674,7 +674,7 @@ const InventoryPage = () => {
               { key: 'price', header: 'Precio', render: r => <span className="font-semibold text-success">${parseFloat(r.price||0).toFixed(2)}</span> },
               { key: 'stock', header: 'Stock', render: r => (
                 r.manages_inventory == 1 ? (
-                  <span className={`font-bold ${r.stock <= 0 ? 'text-red-500' : r.stock <= (r.min_stock||5) ? 'text-amber-500' : 'text-primary-700'}`}>
+                  <span className={`font-bold ${r.stock <= 0 ? 'text-red-500' : r.stock <= (r.min_stock||5) ? 'text-accent-500' : 'text-primary-700'}`}>
                     {r.stock} {r.unit}
                   </span>
                 ) : (
@@ -686,8 +686,8 @@ const InventoryPage = () => {
                   r.stock <= 0
                     ? <Badge variant="danger" dot dotColor="bg-red-500">Agotado</Badge>
                     : r.stock <= (r.min_stock||5)
-                      ? <Badge variant="warning" dot dotColor="bg-amber-500">Stock Bajo</Badge>
-                      : <Badge variant="success" dot dotColor="bg-green-500">Disponible</Badge>
+                      ? <Badge variant="warning" dot dotColor="bg-accent-500">Stock Bajo</Badge>
+                      : <Badge variant="success" dot dotColor="bg-success-500">Disponible</Badge>
                 ) : (
                   <Badge variant="default" dot dotColor="bg-primary-400">N/A</Badge>
                 )

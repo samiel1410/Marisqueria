@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Waves, Shell, Fish } from 'lucide-react';
+import { Waves, Shell, Fish, User, Lock, LogIn } from 'lucide-react';
 import api from '../../infrastructure/api';
 import { isSessionValid } from '../../infrastructure/api';
 
@@ -50,62 +50,72 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left Side - Image/Branding */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-3/5 relative bg-primary-900 overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary-900 via-primary-800 to-brand-dark"></div>
-        
-        {/* Decorative Elements */}
-        <div className="absolute top-20 left-20 w-32 h-32 border border-brand/20 rounded-full animate-pulse-soft"></div>
-        <div className="absolute top-40 right-40 w-48 h-48 border border-brand/10 rounded-full"></div>
-        <div className="absolute bottom-20 left-40 w-24 h-24 bg-brand/5 rounded-full blur-xl"></div>
-        <div className="absolute bottom-40 right-20 w-64 h-64 bg-brand/10 rounded-full blur-3xl"></div>
+      {/* Left Side - Branding */}
+      <div className="hidden lg:flex lg:w-[54%] xl:w-[58%] relative overflow-hidden bg-primary-950">
+        {/* Fondo océano */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-950 via-primary-900 to-[#075a9e]"></div>
 
-        {/* Waves SVG Pattern */}
-        <div className="absolute bottom-0 left-0 right-0 h-48 opacity-20">
+        {/* Sol naranja/amarillo del logo */}
+        <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-gradient-to-br from-sun-300 via-accent-400 to-accent-600 opacity-30 blur-3xl"></div>
+        <div className="absolute top-14 right-16 w-36 h-36 xl:w-44 xl:h-44 rounded-full bg-gradient-to-br from-sun-200 via-sun-300 to-accent-500 shadow-2xl shadow-accent-500/30"></div>
+        <div className="absolute top-6 right-8 w-52 h-52 xl:w-60 xl:h-60 rounded-full border border-white/15"></div>
+
+        {/* Brillos cian y verde palmera */}
+        <div className="absolute -bottom-24 -left-16 w-[28rem] h-[28rem] rounded-full bg-brand-400/30 blur-3xl"></div>
+        <div className="absolute bottom-16 right-8 w-56 h-56 rounded-full bg-success-400/20 blur-3xl"></div>
+        <div className="absolute top-28 left-16 w-28 h-28 rounded-full border border-brand-300/25 animate-pulse-soft"></div>
+        <div className="absolute top-52 left-28 w-4 h-4 rounded-full bg-sun-300/80"></div>
+        <div className="absolute top-40 left-56 w-2.5 h-2.5 rounded-full bg-brand-300/80"></div>
+        <div className="absolute bottom-64 right-24 w-3 h-3 rounded-full bg-accent-300/80"></div>
+
+        {/* Olas del logo */}
+        <div className="absolute bottom-0 left-0 right-0 h-56 opacity-80">
           <svg viewBox="0 0 1440 320" className="w-full h-full" preserveAspectRatio="none">
-            <path fill="#0ca1db" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+            <path fill="#0ca1db" fillOpacity="0.28" d="M0,160L60,149.3C120,139,240,117,360,138.7C480,160,600,224,720,224C840,224,960,160,1080,128C1200,96,1320,96,1380,96L1440,96L1440,320L0,320Z" />
+            <path fill="#0ca1db" fillOpacity="0.35" d="M0,192L60,181.3C120,171,240,149,360,170.7C480,192,600,256,720,250.7C840,245,960,171,1080,138.7C1200,107,1320,117,1380,122.7L1440,128L1440,320L0,320Z" />
           </svg>
         </div>
 
         {/* Content */}
-        <div className="relative z-10 flex flex-col justify-center px-12 xl:px-20 py-10">
-          <div className="mb-6">
-            <div className="inline-flex items-center justify-center bg-white rounded-3xl px-5 py-3 mb-6 shadow-2xl shadow-primary-950/30 max-w-xs">
-              <img
-                src="/logo-la-playita.png"
-                alt="La Playita 593 Marisquería"
-                className="w-full h-auto max-h-28 object-contain"
-              />
+        <div className="relative z-10 flex flex-col justify-center px-12 xl:px-20 py-12">
+          <div className="mb-6 max-w-xl">
+            <div className="inline-flex p-1.5 mb-6 rounded-[1.9rem] bg-gradient-to-r from-brand-400 via-sun-300 to-accent-500 shadow-2xl shadow-primary-950/40">
+              <div className="bg-white rounded-[1.6rem] px-5 py-3">
+                <img
+                  src="/logo-la-playita.png"
+                  alt="La Playita 593 Marisquería"
+                  className="w-full h-auto max-h-28 object-contain"
+                />
+              </div>
             </div>
 
-            <p className="text-lg xl:text-xl font-display font-semibold text-brand-200 mb-2">
-              Sistema POS de La Playita 593 Marisquería
+            <p className="text-sm xl:text-base font-bold uppercase tracking-[0.22em] text-brand-200 mb-3">
+              Sistema POS de La Playita 593
             </p>
-            
+
             <h1 className="text-4xl xl:text-5xl font-display font-bold text-white leading-tight mb-4">
               Gestiona tu<br />
-              <span className="text-brand-300">negocio</span> con<br />
+              <span className="bg-gradient-to-r from-brand-300 via-sun-300 to-accent-400 bg-clip-text text-transparent">negocio</span> con<br />
               estilo
             </h1>
-            
-            <p className="text-lg text-primary-200 max-w-md leading-relaxed">
-              Sistema completo para gestionar pedidos, inventario y ventas de tu restaurante de mariscos.
+
+            <p className="text-lg text-primary-100/90 max-w-md leading-relaxed">
+              Pedidos, inventario, caja y ventas en un solo lugar, con la frescura del mar.
             </p>
           </div>
 
           {/* Feature Pills */}
           <div className="flex flex-wrap gap-3 mt-2">
-            <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-400/15 border border-brand-300/30 text-white/90 text-sm backdrop-blur-sm">
               <Fish className="w-4 h-4 text-brand-300" />
               <span>Gestión de Pedidos</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
-              <Shell className="w-4 h-4 text-brand-300" />
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-accent-500/15 border border-accent-300/30 text-white/90 text-sm backdrop-blur-sm">
+              <Shell className="w-4 h-4 text-accent-300" />
               <span>Control de Inventario</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-full text-white/90 text-sm">
-              <Waves className="w-4 h-4 text-brand-300" />
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-success-500/15 border border-success-300/30 text-white/90 text-sm backdrop-blur-sm">
+              <Waves className="w-4 h-4 text-success-300" />
               <span>Reportes en Tiempo Real</span>
             </div>
           </div>
@@ -113,19 +123,34 @@ const LoginPage = () => {
       </div>
 
       {/* Right Side - Login Form */}
-      <div className="flex-1 flex items-center justify-center bg-primary-50 p-8 lg:p-12">
-        <div className="w-full max-w-md">
+      <div className="flex-1 relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-white via-primary-50 to-brand-50 p-6 sm:p-8 lg:p-12">
+        {/* Brillos decorativos del logo */}
+        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-brand-200/50 blur-3xl"></div>
+        <div className="absolute -bottom-28 -left-24 w-72 h-72 rounded-full bg-accent-200/50 blur-3xl"></div>
+        <div className="absolute bottom-16 right-10 w-28 h-28 rounded-full bg-success-200/40 blur-2xl"></div>
+
+        <div className="relative w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden mb-8 flex justify-center">
-            <img
-              src="/logo-la-playita.png"
-              alt="La Playita 593 Marisquería"
-              className="h-24 w-auto object-contain"
-            />
+            <div className="inline-flex p-1 rounded-[1.75rem] bg-gradient-to-r from-brand-400 via-sun-300 to-accent-500 shadow-lg shadow-primary-900/10">
+              <div className="bg-white rounded-[1.5rem] px-5 py-3">
+                <img
+                  src="/logo-la-playita.png"
+                  alt="La Playita 593 Marisquería"
+                  className="h-20 w-auto object-contain"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white rounded-3xl shadow-soft p-8 lg:p-10">
+          <div className="bg-white rounded-[2rem] shadow-glass border border-primary-100 p-8 sm:p-10 overflow-hidden relative">
+            <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary-900 via-brand-500 to-accent-500"></div>
+
             <div className="mb-8">
+              <span className="inline-flex items-center gap-2 mb-4 rounded-full bg-gradient-to-r from-brand-50 to-accent-50 border border-brand-100 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
+                Acceso al sistema
+              </span>
               <h2 className="text-3xl font-display font-bold text-primary-900 mb-2">
                 Bienvenido de vuelta
               </h2>
@@ -145,34 +170,40 @@ const LoginPage = () => {
                 <label className="block mb-2 text-sm font-semibold text-primary-700">
                   Usuario
                 </label>
-                <input 
-                  type="text" 
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-4 py-3.5 rounded-xl bg-primary-50 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-300"
-                  placeholder="Ingresa tu usuario"
-                  required
-                />
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-400 pointer-events-none" size={18} />
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
+                    placeholder="Ingresa tu usuario"
+                    required
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block mb-2 text-sm font-semibold text-primary-700">
                   Contraseña
                 </label>
-                <input 
-                  type="password" 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3.5 rounded-xl bg-primary-50 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:border-brand focus:ring-4 focus:ring-brand/10 transition-all duration-300"
-                  placeholder="••••••••"
-                  required
-                />
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-400 pointer-events-none" size={18} />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={isLoading}
-                className="btn btn-brand w-full mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full mt-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-brand-500 via-brand-600 to-primary-700 hover:from-brand-600 hover:via-brand-700 hover:to-primary-800 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/35 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-brand-500/25"
               >
                 {isLoading ? (
                   <span className="flex items-center gap-2">
@@ -183,14 +214,17 @@ const LoginPage = () => {
                     Iniciando sesión...
                   </span>
                 ) : (
-                  'Iniciar Sesión'
+                  <>
+                    <LogIn size={19} />
+                    Iniciar Sesión
+                  </>
                 )}
               </button>
             </form>
 
             <div className="mt-6 pt-6 border-t border-primary-100">
-              <p className="text-sm text-center text-primary-400">
-                Credenciales por defecto: <span className="text-primary-600 font-medium">admin / password</span>
+              <p className="text-sm text-center text-primary-500">
+                Credenciales por defecto: <span className="font-semibold text-primary-700">admin / password</span>
               </p>
             </div>
           </div>

@@ -103,7 +103,7 @@ const WeeklyPlanningPage = () => {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <Loader2 className="animate-spin text-brand" size={40} />
-          <p className="text-slate-500 font-bold">Cargando planeación...</p>
+          <p className="text-primary-500 font-bold">Cargando planeación...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -117,12 +117,12 @@ const WeeklyPlanningPage = () => {
                 onClick={() => setSelectedDay(day)}
               >
                 {/* Day Header */}
-                <div className="p-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between group-hover:bg-brand/5 transition-colors">
+                <div className="p-5 border-b border-primary-100 bg-primary-50/50 flex items-center justify-between group-hover:bg-brand/5 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-brand font-bold">
                       {day.label.charAt(0)}
                     </div>
-                    <h3 className="text-lg font-bold text-slate-800">{day.label}</h3>
+                    <h3 className="text-lg font-bold text-primary-800">{day.label}</h3>
                   </div>
                   <Badge variant="brand" className="px-3">
                     {activeProducts.length} {activeProducts.length === 1 ? 'plato' : 'platos'}
@@ -132,21 +132,21 @@ const WeeklyPlanningPage = () => {
                 {/* Day Content */}
                 <div className="p-5">
                   {activeProducts.length === 0 ? (
-                    <div className="py-8 text-center text-slate-400 font-medium flex flex-col items-center gap-2">
-                      <Plus size={24} className="text-slate-300" />
+                    <div className="py-8 text-center text-primary-400 font-medium flex flex-col items-center gap-2">
+                      <Plus size={24} className="text-primary-300" />
                       Añadir platos
                     </div>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {activeProducts.map(p => (
-                        <div key={p.product_id} className="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <div key={p.product_id} className="text-xs font-bold bg-primary-100 text-primary-600 px-3 py-1.5 rounded-lg border border-primary-200">
                           {p.name}
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
-                <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 text-sm font-bold text-brand flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="px-5 py-3 bg-primary-50 border-t border-primary-100 text-sm font-bold text-brand flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                    <Plus size={16} /> Configurar día
                 </div>
               </Card>
@@ -157,32 +157,32 @@ const WeeklyPlanningPage = () => {
 
       {/* Render the modal INLINE so React doesn't unmount it on re-render */}
       {selectedDay && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary-900/40 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh]">
             {/* Header */}
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-3xl">
+            <div className="p-6 border-b border-primary-100 flex items-center justify-between bg-primary-50/50 rounded-t-3xl">
               <div>
-                <h3 className="text-xl font-bold text-slate-800">Menú para el {selectedDay.label}</h3>
-                <p className="text-sm text-slate-500 font-medium mt-1">Selecciona los platos que estarán disponibles.</p>
+                <h3 className="text-xl font-bold text-primary-800">Menú para el {selectedDay.label}</h3>
+                <p className="text-sm text-primary-500 font-medium mt-1">Selecciona los platos que estarán disponibles.</p>
               </div>
               <button 
                 onClick={() => { setSelectedDay(null); setSearchTerm(''); }}
-                className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all shadow-sm"
+                className="w-10 h-10 rounded-full bg-white border border-primary-200 flex items-center justify-center text-primary-400 hover:text-primary-600 hover:bg-primary-100 transition-all shadow-sm"
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Search */}
-            <div className="p-4 border-b border-slate-100">
+            <div className="p-4 border-b border-primary-100">
                <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-400" size={18} />
                 <input 
                   type="text" 
                   placeholder="Buscar plato..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-brand outline-none transition-all font-medium text-sm"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-primary-50 border border-primary-200 focus:ring-2 focus:ring-brand outline-none transition-all font-medium text-sm"
                 />
               </div>
             </div>
@@ -190,7 +190,7 @@ const WeeklyPlanningPage = () => {
             {/* Product List */}
             <div className="flex-1 overflow-y-auto p-2">
               {filteredProductsForModal.length === 0 ? (
-                 <div className="text-center py-12 text-slate-400 font-medium">No se encontraron platos.</div>
+                 <div className="text-center py-12 text-primary-400 font-medium">No se encontraron platos.</div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2">
                   {filteredProductsForModal.map(product => {
@@ -202,19 +202,19 @@ const WeeklyPlanningPage = () => {
                         className={`flex items-center justify-between p-4 rounded-2xl border-2 text-left transition-all ${
                           isActive 
                             ? 'border-brand bg-brand/5 shadow-sm' 
-                            : 'border-slate-100 hover:border-slate-200 bg-white'
+                            : 'border-primary-100 hover:border-primary-200 bg-white'
                         }`}
                       >
                         <div className="flex-1 pr-4">
-                          <p className={`font-bold text-sm ${isActive ? 'text-brand' : 'text-slate-700'}`}>
+                          <p className={`font-bold text-sm ${isActive ? 'text-brand' : 'text-primary-700'}`}>
                             {product.name}
                           </p>
-                          <p className="text-xs font-semibold text-slate-400 uppercase mt-0.5 tracking-tight">
+                          <p className="text-xs font-semibold text-primary-400 uppercase mt-0.5 tracking-tight">
                             {product.category_name}
                           </p>
                         </div>
                         <div className={`w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
-                          isActive ? 'bg-brand text-white' : 'bg-slate-100 text-slate-300'
+                          isActive ? 'bg-brand text-white' : 'bg-primary-100 text-primary-300'
                         }`}>
                           {saving === product.product_id ? (
                              <Loader2 size={14} className="animate-spin" />
@@ -230,7 +230,7 @@ const WeeklyPlanningPage = () => {
             </div>
             
             {/* Footer */}
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 rounded-b-3xl">
+            <div className="p-4 border-t border-primary-100 bg-primary-50/50 rounded-b-3xl">
               <Button variant="brand" fullWidth onClick={() => { setSelectedDay(null); setSearchTerm(''); }}>
                 Listo
               </Button>

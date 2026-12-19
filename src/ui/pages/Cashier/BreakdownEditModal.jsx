@@ -122,9 +122,9 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
       </div>
       <div className="flex-1 overflow-y-auto px-5 py-4 custom-scrollbar">
         <div className="flex gap-4">
-          <DenomList keys={BILLS} qty={qty} setQ={setQ} label="Billetes" accent="bg-emerald-400"/>
+          <DenomList keys={BILLS} qty={qty} setQ={setQ} label="Billetes" accent="bg-success-400"/>
           <div className="w-px bg-primary-100 shrink-0"/>
-          <DenomList keys={COINS} qty={qty} setQ={setQ} label="Monedas"  accent="bg-amber-400"/>
+          <DenomList keys={COINS} qty={qty} setQ={setQ} label="Monedas"  accent="bg-accent-400"/>
         </div>
       </div>
     </div>
@@ -132,7 +132,7 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
 
   return (
     <div className="fixed inset-0 z-[110] flex" style={{ left: '256px' }}>
-      <div className="flex-1 bg-slate-100 flex flex-col overflow-hidden">
+      <div className="flex-1 bg-primary-100 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-primary-100 px-6 py-4 flex items-center justify-between shadow-sm shrink-0">
           <div className="flex items-center gap-4">
             <button onClick={onClose} className="flex items-center gap-2 px-3 py-2 hover:bg-primary-50 rounded-xl transition-all text-primary-500 text-sm font-bold">
@@ -160,7 +160,7 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
               </div>
               <div className="text-right px-4">
                 <p className="text-[8px] font-black text-primary-400 uppercase tracking-widest">Ventas</p>
-                <p className="text-sm font-black text-emerald-600 tabular-nums">+${sales.toFixed(2)}</p>
+                <p className="text-sm font-black text-success-600 tabular-nums">+${sales.toFixed(2)}</p>
               </div>
               <div className="text-right px-4">
                 <p className="text-[8px] font-black text-primary-400 uppercase tracking-widest">Esperado</p>
@@ -172,7 +172,7 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
               </div>
               <div className="text-right pl-4 pr-2">
                 <p className="text-[8px] font-black text-primary-400 uppercase tracking-widest">Diferencia</p>
-                <p className={`text-base font-black tabular-nums ${Math.abs(realDiff) < 0.01 ? 'text-emerald-600' : 'text-red-500'}`}>
+                <p className={`text-base font-black tabular-nums ${Math.abs(realDiff) < 0.01 ? 'text-success-600' : 'text-red-500'}`}>
                   {realDiff > 0 ? '+' : ''}{realDiff.toFixed(2)}
                 </p>
               </div>
@@ -184,9 +184,9 @@ export default function BreakdownEditModal({ open, onClose, session, onSaved }) 
           </div>
         </div>
 
-        <div className="px-6 py-2 bg-amber-50 border-b border-amber-100 flex items-center gap-2 shrink-0">
-          <AlertCircle size={13} className="text-amber-500 shrink-0"/>
-          <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wide">
+        <div className="px-6 py-2 bg-accent-50 border-b border-accent-100 flex items-center gap-2 shrink-0">
+          <AlertCircle size={13} className="text-accent-500 shrink-0"/>
+          <p className="text-[10px] font-bold text-accent-700 uppercase tracking-wide">
             Diferencia = Real - (Apertura + Ventas + Movimientos). El balance se recalculará al guardar.
           </p>
         </div>

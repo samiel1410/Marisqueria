@@ -164,7 +164,7 @@ const Layout = () => {
                   }
                 });
               }}
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/30 hover:bg-orange-600 transition-all w-full text-sm animate-pulse"
+              className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-accent-500 text-white font-bold shadow-lg shadow-accent-500/30 hover:bg-accent-600 transition-all w-full text-sm animate-pulse"
             >
               <Award size={18} />
               HABILITAR ALERTAS

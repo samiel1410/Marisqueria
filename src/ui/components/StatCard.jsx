@@ -12,8 +12,8 @@ export const StatCard = ({
 }) => {
   const colorClasses = {
     brand: 'bg-brand/10 text-brand',
-    success: 'bg-green-100 text-green-600',
-    warning: 'bg-amber-100 text-amber-600',
+    success: 'bg-success-100 text-success-600',
+    warning: 'bg-accent-100 text-accent-600',
     danger: 'bg-red-100 text-red-600',
     primary: 'bg-primary-100 text-primary-600',
   };
@@ -33,7 +33,7 @@ export const StatCard = ({
         </div>
         {trend !== null && (
           <div className={`flex items-center gap-1 text-sm font-semibold ${
-            isPositive ? 'text-green-500' : isNegative ? 'text-red-500' : 'text-primary-500'
+            isPositive ? 'text-success-500' : isNegative ? 'text-red-500' : 'text-primary-500'
           }`}>
             {isPositive && <TrendingUp size={16} />}
             {isNegative && <TrendingDown size={16} />}

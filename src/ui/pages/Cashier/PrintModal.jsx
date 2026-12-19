@@ -48,10 +48,10 @@ export default function PrintModal({ open, onClose, sessionId }) {
             <div className="p-2 bg-brand/10 text-brand rounded-lg"><Printer size={20}/></div>
             <h3 className="text-lg font-bold">Resumen de Caja</h3>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><X size={20}/></button>
+          <button onClick={onClose} className="p-2 hover:bg-primary-100 rounded-full transition-colors"><X size={20}/></button>
         </div>
-        <div className="flex-1 bg-gray-100 p-4 flex items-center justify-center">
-          {loading && <p className="text-sm font-semibold text-gray-500">Cargando resumen...</p>}
+        <div className="flex-1 bg-primary-100 p-4 flex items-center justify-center">
+          {loading && <p className="text-sm font-semibold text-primary-500">Cargando resumen...</p>}
           {error && <p className="text-sm font-semibold text-red-500">{error}</p>}
           {!loading && !error && blobUrl && (
             <iframe src={blobUrl} className="w-full h-full rounded-xl border shadow-inner bg-white" title="PDF Preview" />

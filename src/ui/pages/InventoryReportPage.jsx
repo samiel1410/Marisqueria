@@ -175,11 +175,11 @@ const InventoryReportPage = () => {
               { key: 'stock', header: 'Stock Actual', render: r => (
                 r.manages_inventory == 1 ? (
                   <div className="flex flex-col">
-                    <span className={`font-bold ${r.current_stock <= 0 ? 'text-red-500' : r.current_stock <= (r.min_stock||5) ? 'text-amber-500' : 'text-primary-700'}`}>
+                    <span className={`font-bold ${r.current_stock <= 0 ? 'text-red-500' : r.current_stock <= (r.min_stock||5) ? 'text-accent-500' : 'text-primary-700'}`}>
                       {r.current_stock} {r.unit}
                     </span>
                     {r.current_stock <= (r.min_stock||5) && r.current_stock > 0 && (
-                      <span className="text-[10px] text-amber-600 font-medium">Por debajo del mínimo ({r.min_stock})</span>
+                      <span className="text-[10px] text-accent-600 font-medium">Por debajo del mínimo ({r.min_stock})</span>
                     )}
                   </div>
                 ) : (

@@ -57,24 +57,24 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
         <div className="space-y-6">
           {/* Resumen General */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 flex items-center gap-1">
+            <div className="bg-primary-50 p-4 rounded-2xl border border-primary-100">
+              <p className="text-[10px] font-black uppercase text-primary-400 tracking-widest mb-1 flex items-center gap-1">
                 <Calendar size={10}/> Fecha
               </p>
-              <p className="font-bold text-slate-700">{order.created_at?.split(' ')[0]}</p>
+              <p className="font-bold text-primary-700">{order.created_at?.split(' ')[0]}</p>
             </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 flex items-center gap-1">
+            <div className="bg-primary-50 p-4 rounded-2xl border border-primary-100">
+              <p className="text-[10px] font-black uppercase text-primary-400 tracking-widest mb-1 flex items-center gap-1">
                 <User size={10}/> Cliente
               </p>
-              <p className="font-bold text-slate-700 truncate">{order.customer_name || 'CONSUMIDOR FINAL'}</p>
+              <p className="font-bold text-primary-700 truncate">{order.customer_name || 'CONSUMIDOR FINAL'}</p>
             </div>
           </div>
 
           {/* Desglose de Pago */}
-          <div className="bg-white rounded-3xl border-2 border-slate-100 overflow-hidden shadow-sm">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
-              <h4 className="font-black text-slate-800 uppercase text-xs tracking-widest flex items-center gap-2">
+          <div className="bg-white rounded-3xl border-2 border-primary-100 overflow-hidden shadow-sm">
+            <div className="px-6 py-4 bg-primary-50 border-b border-primary-100 flex justify-between items-center">
+              <h4 className="font-black text-primary-800 uppercase text-xs tracking-widest flex items-center gap-2">
                 <DollarSign size={16} className="text-success"/> Desglose de Pago
               </h4>
               <Badge variant="success" className="font-black uppercase tracking-widest text-[10px]">
@@ -85,21 +85,21 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
             <div className="p-6 space-y-4">
               {order.payments && order.payments.length > 0 ? (
                 order.payments.map((p, idx) => (
-                  <div key={p.id} className={`flex justify-between items-center ${idx > 0 ? 'pt-4 border-t border-slate-50' : ''}`}>
+                  <div key={p.id} className={`flex justify-between items-center ${idx > 0 ? 'pt-4 border-t border-primary-50' : ''}`}>
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${p.payment_method === 'efectivo' ? 'bg-emerald-100 text-emerald-600' : 'bg-brand-100 text-brand-600'}`}>
+                      <div className={`p-2 rounded-xl ${p.payment_method === 'efectivo' ? 'bg-success-100 text-success-600' : 'bg-brand-100 text-brand-600'}`}>
                         {p.payment_method === 'efectivo' ? <Banknote size={20}/> : <CreditCard size={20}/>}
                       </div>
                       <div>
-                        <p className="font-bold text-slate-700 capitalize">{p.payment_method}</p>
-                        <p className="text-[10px] text-slate-400 uppercase font-black">
+                        <p className="font-bold text-primary-700 capitalize">{p.payment_method}</p>
+                        <p className="text-[10px] text-primary-400 uppercase font-black">
                           {p.created_at ? new Date(p.created_at).toLocaleString() : 'Recién cobrado'}
                         </p>
                         {p.bank_name && (
                           <p className="text-[10px] text-brand-600 font-bold">{p.bank_name} • {p.account_number}</p>
                         )}
                         {p.receipt_image && (
-                          <div className="mt-3 rounded-2xl overflow-hidden border-2 border-slate-100 bg-white p-1.5 shadow-sm">
+                          <div className="mt-3 rounded-2xl overflow-hidden border-2 border-primary-100 bg-white p-1.5 shadow-sm">
                             <img 
                               src={p.receipt_image} 
                               alt="Comprobante" 
@@ -113,19 +113,19 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
                         )}
                       </div>
                     </div>
-                    <p className="text-lg font-black text-slate-900">
+                    <p className="text-lg font-black text-primary-900">
                       ${parseFloat(p.amount).toFixed(2)}
                     </p>
                   </div>
                 ))
               ) : (
-                <p className="text-center py-4 text-slate-400 font-bold">No hay registros de pago</p>
+                <p className="text-center py-4 text-primary-400 font-bold">No hay registros de pago</p>
               )}
 
               {/* Resumen de Cobro */}
-              <div className="pt-4 border-t-2 border-dashed border-slate-100 space-y-2">
+              <div className="pt-4 border-t-2 border-dashed border-primary-100 space-y-2">
                 <div className="flex justify-between items-center">
-                  <p className="font-black text-slate-400 uppercase text-[10px] tracking-widest">Subtotal Pagado</p>
+                  <p className="font-black text-primary-400 uppercase text-[10px] tracking-widest">Subtotal Pagado</p>
                   <p className="font-black text-success">${parseFloat(order.total_paid || 0).toFixed(2)}</p>
                 </div>
                 
@@ -137,8 +137,8 @@ const PaymentDetailsModal = ({ isOpen, onClose, orderId, onAnnulSuccess }) => {
                 )}
 
                 <div className="flex justify-between items-end pt-2">
-                  <p className="font-black text-slate-400 uppercase text-xs tracking-widest">Total Orden</p>
-                  <p className="text-3xl font-black text-slate-900">${parseFloat(order.total).toFixed(2)}</p>
+                  <p className="font-black text-primary-400 uppercase text-xs tracking-widest">Total Orden</p>
+                  <p className="text-3xl font-black text-primary-900">${parseFloat(order.total).toFixed(2)}</p>
                 </div>
               </div>
             </div>
