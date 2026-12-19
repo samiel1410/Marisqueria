@@ -68,9 +68,17 @@ class Migrator
                     echo "Running migration: {$name} ... ";
                 }
 
-                self::executeMigration($db, $file, $name);
-                $stmt = $db->prepare("INSERT INTO migrations (migration_name) VALUES (?)");
-                $stmt->execute([$name]);
+                try {
+                    self::executeMigration($db, $file, $name);
+                    $stmt = $db->prepare("INSERT INTO migrations (migration_name) VALUES (?)");
+                    $stmt->execute([$name]);
+                } catch (Throwable $e) {
+                    throw new RuntimeException(
+                        "Migration {$name} failed: {$e->getMessage()}",
+                        (int)$e->getCode(),
+                        $e
+                    );
+                }
 
                 if ($verbose) {
                     echo "SUCCESS\n";

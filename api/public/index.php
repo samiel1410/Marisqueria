@@ -80,7 +80,7 @@ if ($originAllowed) {
     header('Vary: Origin');
 }
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, X-API-Diagnostics-Token');
 header('Access-Control-Allow-Credentials: false');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -110,7 +110,21 @@ if (!$skipAutoMigration) {
         logApplicationError('Migration', $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
         http_response_code(500);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['error' => 'Database migration failed']);
+        $response = ['error' => 'Database migration failed'];
+        $diagnosticsToken = getenv('API_DIAGNOSTICS_TOKEN') ?: ($_ENV['API_DIAGNOSTICS_TOKEN'] ?? '');
+        $providedToken = $_SERVER['HTTP_X_API_DIAGNOSTICS_TOKEN'] ?? '';
+        if (is_string($diagnosticsToken) && $diagnosticsToken !== ''
+            && is_string($providedToken) && hash_equals($diagnosticsToken, $providedToken)) {
+            $messages = [];
+            for ($cause = $e; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause->getMessage() !== '') {
+                    $messages[] = $cause->getMessage();
+                }
+            }
+            $response['diagnostic'] = implode(' | ', $messages);
+            $response['source'] = basename($e->getFile()) . ':' . $e->getLine();
+        }
+        echo json_encode($response);
         exit;
     }
 }

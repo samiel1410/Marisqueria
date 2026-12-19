@@ -37,7 +37,7 @@ class Database {
                     $user,
                     $e->getMessage()
                 ));
-                throw new PDOException('Database connection failed', (int)$e->getCode());
+                throw new PDOException('Database connection failed', (int)$e->getCode(), $e);
             }
         }
 
