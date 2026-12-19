@@ -21,17 +21,24 @@ const LoginPage = () => {
     setError('');
     setIsLoading(true);
     try {
-      const response = await api.post('/login', { username, password });
-      if (response.data.token) {
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        navigate('/dashboard');
+      const response = await api.post('/login', { username: username.trim(), password });
+      if (!response.data.token || !response.data.user) {
+        setError('El servidor no completó el inicio de sesión. Inténtalo más tarde.');
+        return;
       }
+
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+      navigate('/dashboard');
     } catch (err) {
       if (err.response) {
         const errorMessage = err.response.data?.error || err.response.data?.message;
         if (err.response.status === 401) {
           setError('Usuario o contraseña incorrectos. Por favor, verifica tus datos.');
+        } else if (errorMessage === 'Database migration failed') {
+          setError('El servicio de acceso no pudo preparar la base de datos. Inténtalo más tarde o contacta al administrador.');
+        } else if (err.response.status >= 500) {
+          setError('El servidor no pudo completar el inicio de sesión. Inténtalo más tarde.');
         } else if (errorMessage) {
           setError(errorMessage);
         } else {
@@ -42,7 +49,7 @@ const LoginPage = () => {
       } else {
         setError('Ocurrió un error al intentar iniciar sesión.');
       }
-      console.error(err);
+      console.error('Login request failed', err.response?.status ?? 'network error');
     } finally {
       setIsLoading(false);
     }
@@ -160,22 +167,31 @@ const LoginPage = () => {
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl mb-6 text-sm font-medium">
+              <div id="login-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl mb-6 text-sm font-medium">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <form onSubmit={handleSubmit} aria-busy={isLoading} className="flex flex-col gap-5">
               <div>
-                <label className="block mb-2 text-sm font-semibold text-primary-700">
+                <label htmlFor="login-username" className="block mb-2 text-sm font-semibold text-primary-700">
                   Usuario
                 </label>
                 <div className="relative">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-400 pointer-events-none" size={18} />
                   <input
+                    id="login-username"
+                    name="username"
                     type="text"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setError('');
+                    }}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck="false"
+                    aria-describedby={error ? 'login-error' : undefined}
                     className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
                     placeholder="Ingresa tu usuario"
                     required
@@ -184,15 +200,22 @@ const LoginPage = () => {
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-semibold text-primary-700">
+                <label htmlFor="login-password" className="block mb-2 text-sm font-semibold text-primary-700">
                   Contraseña
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-primary-400 pointer-events-none" size={18} />
                   <input
+                    id="login-password"
+                    name="password"
                     type="password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError('');
+                    }}
+                    autoComplete="current-password"
+                    aria-describedby={error ? 'login-error' : undefined}
                     className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
                     placeholder="••••••••"
                     required
@@ -224,7 +247,7 @@ const LoginPage = () => {
 
             <div className="mt-6 pt-6 border-t border-primary-100">
               <p className="text-sm text-center text-primary-500">
-                Credenciales por defecto: <span className="font-semibold text-primary-700">admin / password</span>
+                ¿No tienes acceso? Solicita tus credenciales al administrador.
               </p>
             </div>
           </div>
