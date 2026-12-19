@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Waves, Shell, Fish, User, Lock, LogIn } from 'lucide-react';
+import { Waves, Shell, Fish, User, Lock, LogIn, Eye, EyeOff } from 'lucide-react';
 import api from '../../infrastructure/api';
 import { isSessionValid } from '../../infrastructure/api';
 
 const LoginPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -208,7 +209,7 @@ const LoginPage = () => {
                   <input
                     id="login-password"
                     name="password"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -216,10 +217,21 @@ const LoginPage = () => {
                     }}
                     autoComplete="current-password"
                     aria-describedby={error ? 'login-error' : undefined}
-                    className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
+                    className="w-full pl-11 pr-12 py-3.5 rounded-xl bg-primary-50/70 border-2 border-primary-200 text-primary-900 placeholder-primary-400 outline-none focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all duration-300"
                     placeholder="••••••••"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-primary-500 hover:text-primary-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  >
+                    {showPassword
+                      ? <EyeOff size={18} aria-hidden="true" />
+                      : <Eye size={18} aria-hidden="true" />}
+                  </button>
                 </div>
               </div>
 
